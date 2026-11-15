@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Esraa Alaa — Product Builder</title>
+<meta name="description" content="Esraa Alaa — product builder shipping Arabic-first AI products and tools. Ten deep projects, one shipped product, live demos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07100B;--bg2:#0D1A13;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;--brand:#32D583;--brand2:#B8F5D3;--card:#0F1D15;--glow:rgba(50,213,131,.18)}
+:root[data-theme=light]{--bg:#F6F8F4;--bg2:#EAF0EA;--ink:#0C1A12;--mute:#566B5E;--line:#D8E2D9;--brand:#027A48;--brand2:#0A5C38;--card:#fff;--glow:rgba(2,122,72,.12)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Space Grotesk","Cairo",system-ui,sans-serif;overflow-x:hidden}
+[dir=rtl] body,[dir=rtl] *{font-family:"Cairo","Space Grotesk",system-ui,sans-serif}
+a{color:inherit}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(60vw 50vh at 85% -10%,var(--glow),transparent),radial-gradient(50vw 40vh at 0% 30%,var(--glow),transparent)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+nav{position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px;gap:12px}
+.logo{font-weight:700;text-decoration:none;letter-spacing:-.02em}.logo b{color:var(--brand)}
+.tools{display:flex;gap:8px}
+.tools button{font:inherit;font-size:14px;font-weight:600;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.tools button:hover{border-color:var(--brand);color:var(--brand)}
+.hero{padding:96px 0 72px}
+.pill{display:inline-block;border:1px solid var(--line);background:var(--card);color:var(--brand);font-size:14px;font-weight:600;padding:5px 14px;border-radius:999px}
+h1{font-size:clamp(40px,7.5vw,84px);line-height:1.04;letter-spacing:-.035em;margin:22px 0 22px;font-weight:700;max-width:16ch}
+[dir=rtl] h1{letter-spacing:0;line-height:1.25;font-weight:800;max-width:none}
+h1 em{font-style:normal;background:linear-gradient(100deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(18px,2.2vw,22px);color:var(--mute);max-width:56ch;margin:0 0 32px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:14px;border:1px solid var(--line);transition:.2s}
+.btn.p{background:var(--brand);color:#04140B;border-color:var(--brand)}.btn.p:hover{transform:translateY(-2px);box-shadow:0 10px 30px var(--glow)}
+.btn:not(.p):hover{border-color:var(--brand);color:var(--brand)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:56px;max-width:640px}
+.stats div{border-top:2px solid var(--brand);padding-top:10px}.stats b{display:block;white-space:nowrap;font-size:clamp(22px,6vw,34px);letter-spacing:-.03em}.stats span{color:var(--mute);font-size:14px}
+section{padding:64px 0}
+h2{font-size:clamp(28px,4vw,44px);letter-spacing:-.03em;margin:0 0 10px;line-height:1.15}
+[dir=rtl] h2{letter-spacing:0;line-height:1.4}
+.sub{color:var(--mute);margin:0 0 34px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:10px;transition:.25s;text-decoration:none}
+.card:hover{transform:translateY(-4px);border-color:var(--brand);box-shadow:0 16px 40px var(--glow)}
+.num{font-size:13px;color:var(--mute);font-weight:600}
+.card h3{margin:0;font-size:21px;letter-spacing:-.02em;line-height:1.25}
+.card p{margin:0;color:var(--mute);font-size:15.5px;flex:1}
+.tag{align-self:flex-start;font-size:12.5px;font-weight:700;padding:3px 11px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.tag.live{color:var(--brand);border-color:var(--brand)}
+.tag.ship{background:var(--brand);color:#04140B;border-color:var(--brand)}
+.go{font-weight:700;color:var(--brand);font-size:15px}
+.read{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:clamp(24px,4vw,48px)}
+.read blockquote{margin:0 0 14px;font-size:clamp(22px,3vw,32px);line-height:1.3;letter-spacing:-.02em;font-weight:700}
+[dir=rtl] .read blockquote{letter-spacing:0;line-height:1.6}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.how div{border-inline-start:2px solid var(--brand);padding-inline-start:14px}.how b{display:block;margin-bottom:4px}.how span{color:var(--mute);font-size:15.5px}
+footer{padding:56px 0 80px;border-top:1px solid var(--line);color:var(--mute)}
+footer .big{font-size:clamp(26px,4vw,40px);color:var(--ink);font-weight:700;letter-spacing:-.02em;margin:0 0 18px}
+.en{display:none}[dir=ltr] .en{display:revert}[dir=ltr] .ar{display:none}
+[dir=rtl] .ar{display:revert}[dir=rtl] .en{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<nav><div class="wrap">
+  <a class="logo" href="#top">Esraa<b>.</b>Alaa</a>
+  <div class="tools"><button id="lang" aria-label="Language">عربي</button><button id="theme" aria-label="Theme">◐</button></div>
+</div></nav>
+
+<main id="top">
+<header class="hero"><div class="wrap">
+  <span class="pill"><span class="en">Product Builder · Cairo</span><span class="ar">Product Builder · القاهرة</span></span>
+  <h1>
+    <span class="en">I build <em>Arabic-first</em> products people can trust.</span>
+    <span class="ar">بابني منتجات <em>عربية أولًا</em> الناس بتثق فيها.</span>
+  </h1>
+  <p class="lede">
+    <span class="en">Marketing lead turned builder. I design, ship and test small AI tools and products, starting from the language that is hardest to get right.</span>
+    <span class="ar">من قيادة التسويق لبناء المنتجات. بصمم وبطلّع وبختبر أدوات ومنتجات صغيرة بالذكاء الاصطناعي، وبابدأ من اللغة الأصعب في الإتقان.</span>
+  </p>
+  <div class="cta">
+    <a class="btn p" href="#work"><span class="en">See the 10 projects</span><span class="ar">شوفي المشاريع العشرة</span></a>
+    <a class="btn" href="#pov"><span class="en">Read my POV</span><span class="ar">اقرأ وجهة نظري</span></a>
+  </div>
+  <div class="stats">
+    <div><b>10</b><span class="en">deep projects</span><span class="ar">مشروع بعمق</span></div>
+    <div><b>1</b><span class="en">product shipped</span><span class="ar">منتج منشور</span></div>
+    <div><b>AR + EN</b><span class="en">both directions</span><span class="ar">الاتجاهين</span></div>
+  </div>
+</div></header>
+
+<section id="work"><div class="wrap">
+  <h2><span class="en">Ten projects. Depth over breadth.</span><span class="ar">عشرة مشاريع. العمق قبل الكثرة.</span></h2>
+  <p class="sub"><span class="en">Each one ends with something you can open, a decision record, and what failed.</span><span class="ar">كل مشروع ينتهي بشيء تقدر تفتحه، وسجل قرارات، وإيه اللي فشل.</span></p>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2><span class="en">How I work</span><span class="ar">بشتغل إزاي</span></h2>
+  <p class="sub"><span class="en">The same loop on every project.</span><span class="ar">نفس الحلقة في كل مشروع.</span></p>
+  <div class="how">
+    <div><b><span class="en">Start from a real workflow</span><span class="ar">أبدأ من شغل حقيقي</span></b><span class="en">Every tool comes from a job I actually do.</span><span class="ar">كل أداة طالعة من شغل بعمله فعلًا.</span></div>
+    <div><b><span class="en">Ship something usable</span><span class="ar">أطلّع حاجة تتستخدم</span></b><span class="en">A live demo or a product page, not a mockup.</span><span class="ar">ديمو شغال أو صفحة منتج، مش موك أب.</span></div>
+    <div><b><span class="en">Test it and say what broke</span><span class="ar">أختبرها وأقول إيه اللي باظ</span></b><span class="en">Small evals, failure states, honest limits.</span><span class="ar">تقييمات صغيرة وحالات فشل وحدود صريحة.</span></div>
+  </div>
+</div></section>
+
+<section id="pov"><div class="wrap"><div class="read">
+  <span class="tag live"><span class="en">Article</span><span class="ar">مقال</span></span>
+  <blockquote><span class="en">Arabic isn't a translation problem.</span><span class="ar">العربي مش مشكلة ترجمة.</span></blockquote>
+  <p class="sub"><span class="en">Why mirroring a layout isn't designing for right-to-left, and why trust in AI products is partly a layout problem.</span><span class="ar">ليه قلب الواجهة مش تصميم لليمين لليسار، وليه الثقة في منتجات الذكاء الاصطناعي جزء منها مشكلة تصميم.</span></p>
+  <a class="btn p" href="arabic-is-not-a-translation-problem.md"><span class="en">Read the draft</span><span class="ar">اقرأ المسودة</span></a>
+</div></div></section>
+</main>
+
+<footer><div class="wrap">
+  <p class="big"><span class="en">Let's build something.</span><span class="ar">يلا نبني حاجة.</span></p>
+  <a class="btn p" href="https://github.com/esraa8797">GitHub</a>
+  <a class="btn" href="https://www.behance.net/gallery/257652787">Behance</a>
+  <p style="margin-top:28px">© 2026 Esraa Alaa</p>
+</div></footer>
+
+<script>
+const P=[
+ {t:'Arabic RTL UI Kit',a:'مجموعة واجهات عربية RTL',d:'A Figma kit built right-to-left from the start, with light/dark variables. Sold on Gumroad.',da:'مجموعة Figma مبنية من اليمين لليسار من البداية، بمتغيرات فاتح/داكن. معروضة للبيع على Gumroad.',s:'ship',u:'https://www.behance.net/gallery/257652787'},
+ {t:'Content Ops Planner',a:'مخطط عمليات المحتوى',d:'Turns a content plan into a publish calendar and designer deadlines for a Sun–Thu week. Runs in your browser.',da:'بيحوّل خطة المحتوى لتقويم نشر ومواعيد تسليم للمصمم في أسبوع الأحد–الخميس. بيشتغل في المتصفح.',s:'live',u:'planner.html'},
+ {t:'LedgerLens',a:'LedgerLens',d:'Reads messy statements and explains where the money went, with an eval of its own mistakes.',da:'بيقرأ كشوف الحساب المبعثرة ويشرح الفلوس راحت فين، مع تقييم لأخطائه.',s:'soon'},
+ {t:'Arabic AI Assistant',a:'مساعد ذكاء اصطناعي عربي',d:'An assistant designed Arabic-first: direction, citations, mixed-script text, confidence.',da:'مساعد مصمم بالعربي أولًا: الاتجاه، المصادر، النص المختلط، مستوى الثقة.',s:'soon'},
+ {t:'AI Trust Patterns',a:'أنماط الثقة في الذكاء الاصطناعي',d:'A pattern library for showing uncertainty, sources and failure states in AI interfaces.',da:'مكتبة أنماط لعرض عدم اليقين والمصادر وحالات الفشل في واجهات الذكاء الاصطناعي.',s:'soon'},
+ {t:'Jasad MVP',a:'جسد MVP',d:'A small product MVP taken from idea to first users.',da:'منتج صغير من الفكرة لأول مستخدمين.',s:'soon'},
+ {t:'Opportunity Finder Agent',a:'وكيل البحث عن الفرص',d:'An agent that scans listings and ranks opportunities against a profile, with logs you can read.',da:'وكيل بيمسح الإعلانات ويرتب الفرص حسب ملف شخصي، مع سجلات تقدر تقراها.',s:'soon'},
+ {t:'WhatsApp Orders Bot',a:'بوت طلبات واتساب',d:'Turns chat messages into structured orders for small shops.',da:'بيحوّل رسائل الشات لطلبات منظمة للمحلات الصغيرة.',s:'soon'},
+ {t:'Meeting-to-Tasks',a:'من الاجتماع للمهام',d:'Turns meeting notes into owned, dated tasks.',da:'بيحوّل ملاحظات الاجتماع لمهام لها مسؤول وتاريخ.',s:'soon'},
+ {t:'UX Audit Service',a:'خدمة مراجعة UX',d:'A repeatable audit for Arabic and bilingual products, packaged as a service.',da:'مراجعة قابلة للتكرار للمنتجات العربية وثنائية اللغة، مقدمة كخدمة.',s:'soon'}
+];
+const L={ship:['Shipped','منشور'],live:['Live demo','ديمو شغال'],soon:['In progress','قيد التنفيذ']};
+const g=document.getElementById('grid');
+g.innerHTML=P.map((p,i)=>{const el=p.u?'a':'div';const h=p.u?` href="${p.u}"`:'';
+return `<${el} class="card reveal"${h}><span class="num">${String(i+1).padStart(2,'0')}</span><span class="tag ${p.s}"><span class="en">${L[p.s][0]}</span><span class="ar">${L[p.s][1]}</span></span><h3><span class="en">${p.t}</span><span class="ar">${p.a}</span></h3><p><span class="en">${p.d}</span><span class="ar">${p.da}</span></p>${p.u?'<span class="go"><span class="en">Open →</span><span class="ar">افتح ←</span></span>':''}</${el}>`}).join('');
+const R=document.documentElement;
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};const ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function setLang(l){R.lang=l;R.dir=l==='ar'?'rtl':'ltr';document.getElementById('lang').textContent=l==='ar'?'EN':'عربي';sv('lang',l)}
+function setTheme(t){R.dataset.theme=t;sv('theme',t)}
+setLang(ld('lang')||((navigator.language||'').startsWith('ar')?'ar':'en'));
+setTheme(ld('theme')||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'));
+document.getElementById('lang').onclick=()=>setLang(R.lang==='ar'?'en':'ar');
+document.getElementById('theme').onclick=()=>setTheme(R.dataset.theme==='light'?'dark':'light');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});
+document.querySelectorAll('.reveal').forEach(e=>io.observe(e));
+</script>
+</body>
+</html>
