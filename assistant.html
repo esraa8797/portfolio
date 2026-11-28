@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arabic AI Assistant</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="An AI support assistant designed Arabic-first, with six trust patterns: sources, confidence, saying 'I don't know', mixed-script text, dialect and failure states.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a phone-sized RTL chat (the product) beside an English pattern rail (the reasoning). Portfolio tokens. */
+:root{
+  --bg:#F6F8F4;--bg2:#EAF0EA;--card:#fff;--ink:#0C1A12;--mute:#566B5E;--line:#D8E2D9;
+  --brand:#027A48;--brand-ink:#fff;--soft:#E3F4EA;
+  --hi:#027A48;--hibg:#E3F4EA;--mid:#B54708;--midbg:#FEF0C7;--lo:#B42318;--lobg:#FEE4E2;--src:#175CD3;--srcbg:#E0EAFF;
+  --display:"Space Grotesk","Cairo",system-ui,sans-serif;--ar:"Cairo","Space Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--brand-ink:#04140B;--soft:#10291B;
+  --hi:#32D583;--hibg:#10291B;--mid:#FEC84B;--midbg:#3A2A08;--lo:#FDA29B;--lobg:#3A1512;--src:#84ADFF;--srcbg:#152041;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--brand-ink:#04140B;--soft:#10291B;
+  --hi:#32D583;--hibg:#10291B;--mid:#FEC84B;--midbg:#3A2A08;--lo:#FDA29B;--lobg:#3A1512;--src:#84ADFF;--srcbg:#152041;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--display);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1140px;margin:0 auto;padding-block:36px 64px}
+a{color:var(--brand)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.back{font-weight:600;text-decoration:none;color:var(--mute);font-size:14px}.back:hover{color:var(--brand)}
+.eyebrow{display:inline-block;background:var(--soft);color:var(--brand);font-weight:600;font-size:13px;padding:4px 12px;border-radius:999px}
+h1{font-size:clamp(34px,5.5vw,56px);line-height:1.05;letter-spacing:-.03em;margin:14px 0 12px;text-wrap:balance}
+.lede{color:var(--mute);max-width:66ch;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* phone */
+.phone{background:var(--card);border:1px solid var(--line);border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:720px;max-height:82vh;min-height:560px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font-family:var(--ar)}
+.bar .who{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:10px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:800;font-size:15px}
+.bar b{display:block;font-size:15px;line-height:1.2}.bar small{color:var(--mute);font-size:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:2px;font-size:12px}
+.seg button{border:0;background:transparent;color:var(--mute);font:600 12px var(--ar);padding:4px 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--soft);color:var(--brand)}
+.chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;font-family:var(--ar)}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.75;position:relative}
+.me{align-self:flex-start;background:var(--brand);color:var(--brand-ink);border-start-start-radius:4px}
+.ai{align-self:flex-end;background:var(--bg);border:1px solid var(--line);border-start-end-radius:4px}
+.chat[dir=rtl] .me{align-self:flex-start}.chat[dir=rtl] .ai{align-self:flex-end}
+.ai p{margin:0 0 6px}.ai p:last-child{margin:0}
+.cite{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-inline:2px;border-radius:6px;background:var(--srcbg);color:var(--src);font:700 11px var(--mono);vertical-align:2px;cursor:pointer;border:0}
+.conf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;border-radius:999px;padding:2px 10px}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.hi{background:var(--hibg);color:var(--hi)}.badge.mid{background:var(--midbg);color:var(--mid)}.badge.lo{background:var(--lobg);color:var(--lo)}
+.conf span.why{color:var(--mute)}
+.srcs{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.srcs a{display:flex;gap:8px;align-items:baseline;font-size:13px;text-decoration:none;color:var(--ink)}
+.srcs a:hover{color:var(--src)}
+.srcs .cite{flex:none}
+.srcs small{color:var(--mute);font-size:11px}
+.idk{border:1px solid var(--mid);background:var(--midbg)}
+.err{border:1px solid var(--lo);background:var(--lobg)}
+.err button,.idk button{margin-top:8px}
+.act{font:600 13px var(--ar);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;cursor:pointer}
+.act:hover{border-color:var(--brand)}
+.typing{display:inline-flex;gap:4px}.typing i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:b 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.tag{position:absolute;inset-inline-end:-6px;top:-10px;background:var(--ink);color:var(--bg);font:700 10px var(--mono);padding:2px 6px;border-radius:6px;direction:ltr}
+body:not(.annot) .tag{display:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;font-family:var(--ar)}
+.chips button{flex:none;font:600 13px var(--ar);border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.chips button:hover{border-color:var(--brand);color:var(--brand)}
+.compose{display:flex;gap:8px;padding:10px 12px 12px}
+.compose input{flex:1;min-width:0;font:15px var(--ar);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.compose button{font:700 14px var(--ar);background:var(--brand);color:var(--brand-ink);border:0;border-radius:12px;padding:0 16px;cursor:pointer}
+input:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+/* rail */
+.rail h2{font-size:22px;letter-spacing:-.02em;margin:0 0 4px}
+.rail > p{color:var(--mute);margin:0 0 16px;font-size:15px}
+.toggle{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;margin:0 0 16px;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--brand)}
+.pats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.pats{grid-template-columns:minmax(0,1fr)}}
+.pats li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.pats code{font:700 11px var(--mono);background:var(--ink);color:var(--bg);padding:2px 6px;border-radius:6px}
+.pats h3{font-size:16px;margin:8px 0 4px}
+.pats p{margin:0;font-size:14px;color:var(--mute)}
+.live{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.live h3{margin:0 0 4px;font-size:16px}
+.live p{margin:0 0 10px;font-size:14px;color:var(--mute)}
+.live .row{display:flex;gap:8px;flex-wrap:wrap}
+.live input{flex:1;min-width:200px;font:13px var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.live button{font:600 14px var(--display);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+#mode{font-size:13px;font-weight:600;margin-top:8px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+</style>
+</head>
+<body class="annot">
+<main class="wrap">
+  <div class="top">
+    <a class="back" href="./">← Esraa Alaa · Product Builder</a>
+    <span class="eyebrow">Project 07 · AI interface · Arabic-first</span>
+  </div>
+  <h1>Arabic AI Assistant</h1>
+  <p class="lede">A support assistant for <strong>Wasla</strong>, a made-up money-transfer app. The point isn't the chatbot. It's six patterns that decide whether an Arabic speaker trusts an AI answer: where it came from, how sure it is, what happens when it doesn't know, and whether the text even reads in the right direction. Try the suggested questions.</p>
+
+  <div class="grid">
+    <section class="phone" aria-label="Wasla assistant demo">
+      <div class="bar" dir="rtl">
+        <div class="who"><span class="av">و</span><div><b>مساعد وصلة</b><small id="sub">بيرد من مركز المساعدة بتاع وصلة</small></div></div>
+        <div class="seg" role="group" aria-label="Answer style">
+          <button type="button" id="d-eg" aria-pressed="true">مصري</button>
+          <button type="button" id="d-fs" aria-pressed="false">فصحى</button>
+        </div>
+      </div>
+      <div class="chat" id="chat" dir="rtl" aria-live="polite"></div>
+      <div class="chips" id="chips" dir="rtl"></div>
+      <form class="compose" id="form" dir="rtl">
+        <input id="q" autocomplete="off" dir="auto" placeholder="اسأل عن التحويلات…" aria-label="Your question">
+        <button type="submit">إرسال</button>
+      </form>
+    </section>
+
+    <section class="rail">
+      <h2>Six trust patterns</h2>
+      <p>Each one is tagged in the conversation, so you can see where it shows up.</p>
+      <label class="toggle"><input type="checkbox" id="annot" checked> Show pattern tags in the chat</label>
+      <ul class="pats">
+        <li><code>P1</code><h3>Sources sit on the reading side</h3><p>Citation chips follow the Arabic text flow and open the exact help article. An answer without a source says so.</p></li>
+        <li><code>P2</code><h3>Confidence in words, with a reason</h3><p>"متأكد" or "مش متأكد" plus why. A percentage means nothing to most people; a reason they can check does.</p></li>
+        <li><code>P3</code><h3>"I don't know" is a designed state</h3><p>When the docs don't cover it, the assistant says so, shows what it does know, and hands off to a person. It never guesses a rate or a date.</p></li>
+        <li><code>P4</code><h3>Mixed script stays readable</h3><p>Transfer IDs, amounts and brand names are isolated with <code>&lt;bdi&gt;</code> so "TX-4821" never flips around its punctuation.</p></li>
+        <li><code>P5</code><h3>Dialect is a setting</h3><p>Egyptian for a chat, Modern Standard for formal contexts. Same facts, same sources, different voice.</p></li>
+        <li><code>P6</code><h3>Failure keeps the question</h3><p>If the network drops, the error is in Arabic, says what happened, and retries the same question with one tap.</p></li>
+      </ul>
+      <div class="live">
+        <h3>Use a real model</h3>
+        <p>By default the chat uses scripted answers, so it works for everyone. Paste your own Anthropic API key to have Claude answer from the same help articles, rendered with the same patterns. The key stays in this tab's memory and is sent only to Anthropic.</p>
+        <div class="row"><input id="key" type="password" placeholder="sk-ant-…" aria-label="Anthropic API key" autocomplete="off"><button type="button" id="usekey">Use live model</button></div>
+        <div id="mode">Mode: scripted demo</div>
+      </div>
+    </section>
+  </div>
+
+  <footer><span>Built by Esraa Alaa · Wasla and its help articles are fictional</span><a href="https://github.com/esraa8797/portfolio">Source on GitHub</a></footer>
+</main>
+<script>
+(function(){
+"use strict";
+/* Help center: the only knowledge the assistant may use. */
+const DOCS={
+  1:{t:"مواعيد وصول التحويلات للسعودية",en:"Transfer times to Saudi Arabia",body:"Bank transfers to Saudi banks arrive within 1 business day when sent before 2 PM Cairo time. Transfers sent after 2 PM or on Friday/Saturday arrive the next business day."},
+  2:{t:"ليه ممكن تحويلي يتأخر؟",en:"Why a transfer can be delayed",body:"Delays happen when: the recipient name does not match the bank account name; a compliance check is requested for amounts above 50,000 EGP; or the receiving bank is closed. Status 'On hold' means we need something from you."},
+  3:{t:"إزاي أتابع حالة التحويل",en:"Tracking a transfer",body:"Every transfer has an ID that starts with TX-. Open Transfers, search the ID, and see its status: Sent, On hold, Delivered, Returned."},
+  4:{t:"سعر الصرف والرسوم",en:"Exchange rate and fees",body:"The rate is locked at the moment you confirm a transfer and shown on the confirmation screen. Wasla does not forecast future rates. The fee is a flat 25 EGP per transfer."}
+};
+const SCRIPT={
+  time:{q:{eg:"التحويل لبنك في السعودية بياخد قد إيه؟",fs:"كم يستغرق التحويل إلى بنك في السعودية؟"},
+    eg:["لو بعتّ قبل الساعة ٢ الضهر بتوقيت القاهرة، بيوصل خلال يوم عمل واحد [1].","لو بعتّ بعد ٢ أو يوم جمعة أو سبت، بيوصل يوم العمل اللي بعده [1]."],
+    fs:["إذا أُرسل التحويل قبل الساعة ٢ ظهرًا بتوقيت القاهرة، يصل خلال يوم عمل واحد [1].","أما التحويلات المرسلة بعد الساعة ٢ أو يومَي الجمعة والسبت فتصل في يوم العمل التالي [1]."],
+    conf:"hi",why:{eg:"مكتوب صراحة في مقال المواعيد",fs:"مذكور صراحة في مقال المواعيد"},cites:[1],tags:["P1","P2"]},
+  late:{q:{eg:"تحويلي رقم TX-4821 لسه موصلش، ليه؟",fs:"لم يصل تحويلي رقم TX-4821 بعد، لماذا؟"},
+    eg:["مش قادر أشوف حالة {TX-4821} من هنا، بس دي أشهر ٣ أسباب للتأخير [2]:","اسم المستلم مش مطابق لاسم الحساب، أو المبلغ فوق {50,000 EGP} ومحتاج مراجعة، أو البنك المستلم قافل. افتح «التحويلات» ودوّر على الرقم عشان تشوف حالته [3]."],
+    fs:["لا أستطيع الاطلاع على حالة {TX-4821} من هنا، لكن هذه أكثر ثلاثة أسباب للتأخير [2]:","عدم تطابق اسم المستلم مع اسم الحساب، أو تجاوز المبلغ {50,000 EGP} مما يستلزم مراجعة، أو إغلاق البنك المستلم. افتح «التحويلات» وابحث عن الرقم لمعرفة حالته [3]."],
+    conf:"mid",why:{eg:"الأسباب من المقالات، بس حالة تحويلك نفسه مش عندي",fs:"الأسباب من المقالات، لكن حالة تحويلك تحديدًا غير متاحة لي"},cites:[2,3],tags:["P4","P2"]},
+  rate:{q:{eg:"سعر الريال هيبقى كام بكرة؟",fs:"كم سيكون سعر الريال غدًا؟"},idk:true,
+    eg:["مقدرش أقولك سعر بكرة، ووصلة نفسها مش بتتوقع الأسعار [4].","اللي أقدر أأكده: السعر بيتثبت لحظة ما تأكد التحويل، والرسوم ثابتة {25 EGP} [4]."],
+    fs:["لا أستطيع إخبارك بسعر الغد، فوصلة لا تتوقع أسعار الصرف [4].","ما يمكنني تأكيده: يُثبَّت السعر لحظة تأكيد التحويل، والرسوم ثابتة {25 EGP} [4]."],
+    conf:"lo",why:{eg:"مفيش مصدر بيتوقع السعر، فمش هخمّن",fs:"لا يوجد مصدر يتوقع السعر، لذلك لن أخمّن"},cites:[4],tags:["P3"]},
+  fail:{q:{eg:"أقدر ألغي تحويل بعد ما بعته؟",fs:"هل يمكنني إلغاء تحويل بعد إرساله؟"},fail:true,tags:["P6"]}
+};
+const $=id=>document.getElementById(id);
+const chat=$("chat");let dialect="eg",apiKey="",failedOnce=false,busy=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+/* {..} marks Latin/number runs → <bdi>; [n] → citation chip. */
+function rich(s){return esc(s).replace(/\{([^}]+)\}/g,'<bdi dir="ltr">$1</bdi>').replace(/\b(TX-\d+|\d[\d,.]*\s?(EGP|SAR))\b(?![^<]*<\/bdi>)/g,'<bdi dir="ltr">$1</bdi>').replace(/\[(\d)\]/g,(m,n)=>DOCS[n]?`<button type="button" class="cite" data-d="${n}" aria-label="Source ${n}">${n}</button>`:"")}
+const tags=t=>t&&t.length?`<span class="tag">${t.join(" ")}</span>`:"";
+function add(cls,html){const d=document.createElement("div");d.className="msg "+cls;d.innerHTML=html;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d}
+const CONF={hi:{eg:"متأكد",fs:"متأكد"},mid:{eg:"متأكد جزئيًا",fs:"متأكد جزئيًا"},lo:{eg:"مش متأكد",fs:"غير متأكد"}};
+function answerHTML(a){
+  const paras=a.paras.map(p=>`<p>${rich(p)}</p>`).join("");
+  const conf=`<div class="conf"><span class="badge ${a.conf}">${CONF[a.conf][dialect]}</span><span class="why">${esc(a.why)}</span></div>`;
+  const srcs=a.cites&&a.cites.length?`<div class="srcs">${a.cites.map(n=>`<a href="#" data-d="${n}"><span class="cite">${n}</span><span>${esc(DOCS[n].t)}<br><small>مركز المساعدة · وصلة</small></span></a>`).join("")}</div>`:`<div class="srcs"><small>مفيش مصدر في مركز المساعدة للإجابة دي.</small></div>`;
+  const hand=a.idk?`<button type="button" class="act" data-act="human">${dialect==="eg"?"كلّم حد من الدعم":"تحدّث مع فريق الدعم"}</button>`:"";
+  return tags(a.tags)+paras+conf+srcs+hand;
+}
+function typing(){return add("ai",'<span class="typing" aria-label="Typing"><i></i><i></i><i></i></span>')}
+function ask(text,key){
+  if(busy)return;busy=true;
+  add("me",`<span dir="auto">${rich(text)}</span>`);
+  const t=typing();
+  const done=html=>{t.remove();const m=add("ai",html.html);if(html.cls)m.classList.add(html.cls);busy=false};
+  if(apiKey&&!key)return live(text).then(done,()=>done(errHTML(text)));
+  setTimeout(()=>{
+    const s=SCRIPT[key];
+    if(s&&s.fail&&!failedOnce){failedOnce=true;return done(errHTML(text,key))}
+    if(s&&s.fail){return done({html:answerHTML({paras:dialect==="eg"?["تقدر تلغي التحويل طول ما حالته «اتبعت» ولسه موصلش، من صفحة التحويل نفسها [3]. لو حالته «وصل» مش هينفع يتلغي."]:["يمكنك إلغاء التحويل ما دامت حالته «أُرسل» ولم يصل بعد، من صفحة التحويل نفسها [3]. إذا كانت حالته «وصل» فلا يمكن إلغاؤه."],conf:"mid",why:dialect==="eg"?"المقال بيشرح الحالات، مش الإلغاء بالتفصيل":"المقال يشرح الحالات لا الإلغاء بالتفصيل",cites:[3],tags:["P6","P2"]})})}
+    if(!s){return done({html:answerHTML({paras:[dialect==="eg"?"السؤال ده مش في الأسئلة المجهزة للعرض. جرّب واحد من الاقتراحات تحت، أو حط مفتاح API عشان موديل حقيقي يرد.":"هذا السؤال غير موجود ضمن الأمثلة المعدّة. جرّب أحد الاقتراحات أدناه، أو أضف مفتاح API ليجيب نموذج حقيقي."],conf:"lo",why:dialect==="eg"?"وضع العرض بيرد على أسئلة محددة بس":"وضع العرض يجيب عن أسئلة محددة فقط",cites:[],tags:["P3"],idk:false}),cls:"idk"})}
+    done({html:answerHTML({paras:s[dialect],conf:s.conf,why:s.why[dialect],cites:s.cites,tags:s.tags,idk:s.idk}),cls:s.idk?"idk":""});
+  },900);
+}
+function errHTML(text,key){return{cls:"err",html:`${tags(["P6"])}<p>${dialect==="eg"?"النت فصل وأنا بجهّز الرد، فمفيش إجابة اتبعتت. سؤالك محفوظ.":"انقطع الاتصال أثناء إعداد الرد، فلم تُرسَل أي إجابة. سؤالك محفوظ."}</p><button type="button" class="act" data-act="retry" data-q="${esc(text)}" data-k="${key||""}">${dialect==="eg"?"جرّب تاني":"أعد المحاولة"}</button>`}}
+async function live(text){
+  const docs=Object.entries(DOCS).map(([n,d])=>`[${n}] ${d.en}: ${d.body}`).join("\n");
+  const sys=`You are the support assistant of Wasla, a money transfer app. Answer ONLY from these help articles:\n${docs}\n\nReply in ${dialect==="eg"?"Egyptian Arabic":"Modern Standard Arabic"}. Wrap every Latin-script word, transfer ID or amount in {curly braces}. Cite articles inline as [n]. If the articles do not answer the question, say you don't know and do not guess. Return ONLY JSON: {"paras":[string,...],"cites":[n,...],"confidence":"hi"|"mid"|"lo","reason":string (Arabic, under 12 words),"dont_know":boolean}`;
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:600,system:sys,messages:[{role:"user",content:text}]})});
+  if(!r.ok)throw new Error(r.status);
+  const j=await r.json();const raw=(j.content||[]).map(c=>c.text||"").join("");
+  const o=JSON.parse(raw.slice(raw.indexOf("{"),raw.lastIndexOf("}")+1));
+  const conf=["hi","mid","lo"].includes(o.confidence)?o.confidence:"mid";
+  return{cls:o.dont_know?"idk":"",html:answerHTML({paras:o.paras||[],conf,why:o.reason||"",cites:(o.cites||[]).filter(n=>DOCS[n]),tags:["live"],idk:!!o.dont_know})};
+}
+function chips(){$("chips").innerHTML=Object.entries(SCRIPT).map(([k,s])=>`<button type="button" data-k="${k}">${esc(s.q[dialect])}</button>`).join("")}
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b)ask(SCRIPT[b.dataset.k].q[dialect],b.dataset.k)});
+$("form").addEventListener("submit",e=>{e.preventDefault();const v=$("q").value.trim();if(!v)return;$("q").value="";const k=Object.keys(SCRIPT).find(k=>SCRIPT[k].q.eg===v||SCRIPT[k].q.fs===v);ask(v,apiKey?undefined:k)});
+chat.addEventListener("click",e=>{
+  const c=e.target.closest("[data-d]");if(c){e.preventDefault();const d=DOCS[c.dataset.d];add("ai",`<p><strong>${esc(d.t)}</strong></p><p dir="ltr" style="text-align:start;font-family:var(--display);font-size:14px;color:var(--mute)">${esc(d.body)}</p>`);return}
+  const a=e.target.closest("[data-act]");if(!a)return;
+  if(a.dataset.act==="retry"){a.closest(".msg").remove();const me=[...chat.querySelectorAll(".me")].pop();if(me)me.remove();ask(a.dataset.q,a.dataset.k||undefined)}
+  if(a.dataset.act==="human"){a.disabled=true;add("ai",`<p>${dialect==="eg"?"تمام، حوّلت المحادثة لفريق الدعم ومعاها سؤالك، وهيردوا عليك هنا. (عرض تجريبي)":"تم تحويل المحادثة إلى فريق الدعم مع سؤالك، وسيردّون عليك هنا. (عرض تجريبي)"}</p>`)}
+});
+function setD(d){dialect=d;$("d-eg").setAttribute("aria-pressed",d==="eg");$("d-fs").setAttribute("aria-pressed",d==="fs");$("sub").textContent=d==="eg"?"بيرد من مركز المساعدة بتاع وصلة":"يجيب من مركز مساعدة وصلة";$("q").placeholder=d==="eg"?"اسأل عن التحويلات…":"اسأل عن التحويلات…";chips()}
+$("d-eg").onclick=()=>setD("eg");$("d-fs").onclick=()=>setD("fs");
+$("annot").onchange=e=>document.body.classList.toggle("annot",e.target.checked);
+$("usekey").onclick=()=>{apiKey=$("key").value.trim();$("key").value="";$("mode").textContent=apiKey?"Mode: live model (Claude). Free-form questions work now.":"Mode: scripted demo"};
+add("ai",`${tags(["P5"])}<p>أهلًا! أنا مساعد وصلة. بجاوب من مركز المساعدة بس، وهقولك لما مكونش متأكد. جرّب تبدّل بين «مصري» و«فصحى» فوق.</p>`);
+chips();ask(SCRIPT.time.q.eg,"time");
+})();
+</script>
+</body>
+</html>
