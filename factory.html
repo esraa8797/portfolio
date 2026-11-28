@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Digital Product Factory</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="An AI pipeline that researched, built and listed 18 digital products on Gumroad in about a week. What it produced, what did not sell, and what I changed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column for the story, with full-width bands for the pipeline and the product shelf. Portfolio tokens. */
+:root{
+  --bg:#F6F8F4;--bg2:#EAF0EA;--card:#fff;--ink:#0C1A12;--mute:#566B5E;--line:#D8E2D9;
+  --brand:#027A48;--soft:#E3F4EA;--warn:#B54708;--warnbg:#FEF0C7;
+  --c1:#027A48;--c2:#175CD3;--c3:#B54708;--c4:#7A2E98;
+  --display:"Space Grotesk","Cairo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--soft:#10291B;--warn:#FEC84B;--warnbg:#3A2A08;
+  --c1:#32D583;--c2:#84ADFF;--c3:#FEC84B;--c4:#D6A6F0;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--soft:#10291B;--warn:#FEC84B;--warnbg:#3A2A08;
+  --c1:#32D583;--c2:#84ADFF;--c3:#FEC84B;--c4:#D6A6F0;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:17px/1.65 var(--display);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;padding-block:36px 64px}
+.col{max-width:68ch}
+a{color:var(--brand)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.back{font-weight:600;text-decoration:none;color:var(--mute);font-size:14px}.back:hover{color:var(--brand)}
+.eyebrow{display:inline-block;background:var(--soft);color:var(--brand);font-weight:600;font-size:13px;padding:4px 12px;border-radius:999px}
+h1{font-size:clamp(34px,5.5vw,58px);line-height:1.05;letter-spacing:-.03em;margin:14px 0 14px;text-wrap:balance}
+h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;margin:56px 0 12px;text-wrap:balance}
+.lede{color:var(--mute);font-size:19px;margin:0}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:32px 0 0}
+@media (max-width:720px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.facts div{background:var(--card);padding:16px 18px}
+.facts b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.facts span{font-size:13px;color:var(--mute)}
+.facts .bad b{color:var(--warn)}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px;list-style:none;padding:0}
+@media (max-width:860px){.pipe{grid-template-columns:minmax(0,1fr)}}
+.pipe li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.pipe .n{font:600 12px var(--mono);color:var(--brand)}
+.pipe h3{font-size:16px;margin:4px 0 4px}
+.pipe p{margin:0;font-size:14px;color:var(--mute)}
+.pipe .who{display:inline-block;margin-top:8px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--bg2);color:var(--mute)}
+.pipe .who.me{background:var(--soft);color:var(--brand)}
+/* shelf */
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:8px 0 14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.p{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px 10px 0;text-decoration:none;color:inherit}
+.p:hover{border-color:var(--brand)}
+.p .k{align-self:stretch;border-radius:10px 0 0 10px}
+.p .nm{font-size:14px;line-height:1.35;min-width:0}
+.p .nm small{display:block;color:var(--mute);font-size:12px}
+.p .pr{font:600 13px var(--mono);font-variant-numeric:tabular-nums}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:14px}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:14px}
+@media (max-width:520px){.bar{grid-template-columns:110px minmax(0,1fr) 30px}}
+.track{height:12px;background:var(--bg2);border-radius:6px;overflow:hidden}
+.track span{display:block;height:100%;border-radius:6px}
+.bar b{font-variant-numeric:tabular-nums;text-align:end}
+.callout{background:var(--warnbg);color:var(--ink);border-radius:12px;padding:16px 18px;margin-top:16px}
+.callout strong{color:var(--warn)}
+ol.lessons{padding-inline-start:22px}
+ol.lessons li{margin-bottom:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box h3{margin:0 0 6px;font-size:17px}
+.box p,.box ul{margin:0;color:var(--mute);font-size:15px}
+.box ul{padding-inline-start:18px}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <a class="back" href="./">← Esraa Alaa · Product Builder</a>
+    <span class="eyebrow">Project 05 · AI pipeline · Real numbers</span>
+  </div>
+
+  <div class="col">
+    <h1>Digital Product Factory</h1>
+    <p class="lede">I set up an AI pipeline to research, build and list digital products on Gumroad, with a target of 30 in the first week. It made production almost free. It also showed me, fast and in public, that production was never the hard part.</p>
+  </div>
+
+  <div class="facts" aria-label="Key numbers, snapshot of 21 November 2026">
+    <div><b>18</b><span>products live on Gumroad</span></div>
+    <div><b>4</b><span>categories, PDF + spreadsheet</span></div>
+    <div><b>$11</b><span>median price ($0 to $27)</span></div>
+    <div class="bad"><b>0</b><span>sales in the first ~10 days</span></div>
+  </div>
+
+  <div class="col">
+    <h2>The bet</h2>
+    <p>Planners, trackers and workbooks sell on Gumroad and Etsy to people who don't want to build a spreadsheet from scratch. Each one takes a few hours by hand. If an agent could do the research, the build and the listing, I could test many niches at once and let sales tell me which ones were real.</p>
+    <p>I chose Gumroad over Etsy to keep setup simple, and an audience I understand from my own life: international students and applicants, plus everyday home and money planning.</p>
+  </div>
+
+  <h2>The pipeline</h2>
+  <ol class="pipe">
+    <li><span class="n">01</span><h3>Research</h3><p>Scan what sells on Gumroad and Etsy, collect examples and niche advice.</p><span class="who">Agent</span></li>
+    <li><span class="n">02</span><h3>Pick the niche</h3><p>Choose who it's for and what job it does, and keep examples that sell to model on.</p><span class="who me">Me + agent</span></li>
+    <li><span class="n">03</span><h3>Build</h3><p>Generate the file: a multi-tab Excel / Google Sheets workbook or a printable PDF in A4 and US Letter.</p><span class="who">Agent</span></li>
+    <li><span class="n">04</span><h3>List</h3><p>Write the title, description and price, create the Gumroad listing.</p><span class="who">Agent</span></li>
+    <li><span class="n">05</span><h3>Review</h3><p>Check the file opens, the formulas work, the copy is true. Then publish.</p><span class="who me">Me</span></li>
+  </ol>
+  <p class="col" style="color:var(--mute);font-size:15px;margin-top:12px">It runs as a scheduled task, so the research step repeats on its own: daily in the first week, then weekly.</p>
+
+  <h2>What it made</h2>
+  <div class="legend"><span><i style="background:var(--c1)"></i>Study abroad &amp; education</span><span><i style="background:var(--c2)"></i>Home &amp; money</span><span><i style="background:var(--c3)"></i>Work &amp; freelance</span><span><i style="background:var(--c4)"></i>Design &amp; AI</span></div>
+  <div class="shelf" id="shelf"></div>
+
+  <div class="chart">
+    <div class="bars" id="bars" aria-label="Products per category"></div>
+  </div>
+
+  <div class="col">
+    <h2>What happened</h2>
+    <p>Ten days in, the store had 18 products and no sales. The pipeline did exactly what I designed it to do. The problem was in the design: I had built a machine for the step that was already cheap.</p>
+    <div class="callout"><strong>The real constraint was distribution.</strong> A listing on Gumroad gets almost no traffic on its own. With no audience pointed at the store, the 18th product had the same chance of selling as the first: close to zero. Making more of them only made the shelf longer.</div>
+    <p>There was a second, quieter problem. Templates and workbooks are exactly what a buyer can now ask an AI to make for free. The products that hold up are the ones with judgment built in (a scholarship workbook that knows the order deadlines come in, an Arabic UI kit built right-to-left), not the generic ones.</p>
+
+    <h2>What I changed</h2>
+    <ol class="lessons">
+      <li><strong>Stopped production on day four.</strong> On 15 November I paused new products, took inventory and moved the pipeline's effort to distribution.</li>
+      <li><strong>Pointed the agent at channels, not files.</strong> Pinterest, Instagram, Facebook groups and Reddit, in English, for the audience the products were made for.</li>
+      <li><strong>Turned production back on, next to distribution.</strong> On 21 November new products restarted, but now they share the pipeline with promotion instead of taking all of it.</li>
+    </ol>
+  </div>
+
+  <h2>What I'd do differently</h2>
+  <div class="two">
+    <div class="box"><h3>Start with one buyer, not 30 products</h3><p>Pick one audience I can reach this week, sell one product to ten of them by hand, and only then automate what worked. The pipeline would have had something to scale.</p></div>
+    <div class="box"><h3>Measure the funnel, not the shelf</h3><ul><li>Views per listing, by channel</li><li>Click-to-purchase rate</li><li>Which niche gets a second sale</li></ul></div>
+  </div>
+
+  <div class="col">
+    <h2>What this shows about how I work</h2>
+    <p>I can take an idea from zero to a working, automated system quickly. More useful: I put it in front of reality early, read the result honestly, and change the plan in days instead of months. The 0 on this page is the most useful number I've produced this year.</p>
+  </div>
+
+  <footer><span>Built by Esraa Alaa · Numbers are a snapshot from 21 November 2026</span><a href="https://byesraa.gumroad.com">Visit the store</a></footer>
+</main>
+<script>
+(function(){
+const C={edu:"var(--c1)",home:"var(--c2)",work:"var(--c3)",ai:"var(--c4)"};
+const P=[
+["Scholarship & Study Abroad Workbook","45-page PDF","edu",17,"scholarship-workbook"],
+["IELTS Study Planner","8-week PDF","edu",15,"ielts-study-planner"],
+["High School Homeschool Kit","PDF, grades 9–12","edu",15,"hs-homeschool-planner-transcript-kit"],
+["PhD Application Planner","PDF","edu",14,"phd-application-planner"],
+["Study Abroad Tracker","11-tab spreadsheet","edu",12,"study-abroad-tracker"],
+["Multi-Child Homeschool Planner","PDF","edu",12,"xzzldi"],
+["Language Learning Tracker","PDF","edu",9,"language-learning-tracker"],
+["Scholarship Quick-Start Checklist","Free PDF, lead magnet","edu",0,"scholarship-checklist-free"],
+["Monthly Budget Tracker","8-tab spreadsheet","home",9,"amonthly-budget-finance-tracker"],
+["Wedding Budget Planner","9-tab spreadsheet","home",9,"awedding-budget-planner"],
+["Daily Planner & Habit Tracker","30-day PDF","home",8,"daily-planner-habit-tracker"],
+["Meal Planner & Grocery Budget","8-tab spreadsheet","home",8,"ameal-planner-grocery-budget"],
+["Home Cleaning Planner","8-tab spreadsheet","home",8,"home-cleaning-management-planner"],
+["Freelance Money System","Spreadsheet, any currency","work",14,"freelance-money-system"],
+["B2B Outreach Message System","100 templates","work",10,"uzcfq"],
+["Job Application Tracker","Spreadsheet","work",5,"job-application-tracker"],
+["StackAI: AI Operating System","90-day guide","ai",27,"nchyka"],
+["Arabic RTL UI Kit for Figma","Figma file","ai",19,"yplbux"]];
+const esc=s=>s.replace(/&/g,"&amp;");
+document.getElementById("shelf").innerHTML=P.map(p=>`<a class="p" href="https://byesraa.gumroad.com/l/${p[4]}"><span class="k" style="background:${C[p[2]]}"></span><span class="nm">${esc(p[0])}<small>${esc(p[1])}</small></span><span class="pr">${p[3]?"$"+p[3]:"Free"}</span></a>`).join("");
+const L={edu:"Study & education",home:"Home & money",work:"Work & freelance",ai:"Design & AI"};
+const cnt={};P.forEach(p=>cnt[p[2]]=(cnt[p[2]]||0)+1);const max=Math.max(...Object.values(cnt));
+document.getElementById("bars").innerHTML=Object.keys(L).map(k=>`<div class="bar"><span>${L[k]}</span><div class="track"><span style="width:${cnt[k]/max*100}%;background:${C[k]}"></span></div><b>${cnt[k]}</b></div>`).join("");
+})();
+</script>
+</body>
+</html>
