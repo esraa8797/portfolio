@@ -86,7 +86,7 @@ footer .big{font-size:clamp(26px,4vw,40px);color:var(--ink);font-weight:700;lett
   </div>
   <div class="stats">
     <div><b>10</b><span class="en">deep projects</span><span class="ar">مشروع بعمق</span></div>
-    <div><b>1</b><span class="en">product shipped</span><span class="ar">منتج منشور</span></div>
+    <div><b>3</b><span class="en">live or shipped</span><span class="ar">شغالين أو منشورين</span></div>
     <div><b>AR + EN</b><span class="en">both directions</span><span class="ar">الاتجاهين</span></div>
   </div>
 </div></header>
@@ -126,14 +126,14 @@ footer .big{font-size:clamp(26px,4vw,40px);color:var(--ink);font-weight:700;lett
 const P=[
  {t:'Arabic RTL UI Kit',a:'مجموعة واجهات عربية RTL',d:'A Figma kit built right-to-left from the start, with light/dark variables. Sold on Gumroad.',da:'مجموعة Figma مبنية من اليمين لليسار من البداية، بمتغيرات فاتح/داكن. معروضة للبيع على Gumroad.',s:'ship',u:'https://www.behance.net/gallery/257652787'},
  {t:'Content Ops Planner',a:'مخطط عمليات المحتوى',d:'Turns a content plan into a publish calendar and designer deadlines for a Sun–Thu week. Runs in your browser.',da:'بيحوّل خطة المحتوى لتقويم نشر ومواعيد تسليم للمصمم في أسبوع الأحد–الخميس. بيشتغل في المتصفح.',s:'live',u:'planner.html'},
+ {t:'RTL Lint',a:'RTL Lint',d:'Paste HTML and CSS, see what breaks in Arabic, get logical-property fixes. 36 public evals.',da:'الصق HTML و CSS، شوف إيه اللي هيبوظ بالعربي، وخد التصليح بالخصائص المنطقية. 36 اختبار علني.',s:'live',u:'rtl-lint.html'},
+ {t:'Payout Desk, live',a:'Payout Desk شغال',d:'My fintech ops dashboard taken from Figma to working code, with the design-to-code decisions written down.',da:'داشبورد عمليات الفينتك بتاعي من Figma لكود شغال، مع قرارات التحويل من التصميم للكود.',s:'soon'},
+ {t:'Digital Product Factory',a:'مصنع المنتجات الرقمية',d:'An AI pipeline that researched, built and listed 18 products on Gumroad. Real numbers, including what did not sell.',da:'خط إنتاج بالذكاء الاصطناعي بحث وبنى ونشر 18 منتج على Gumroad. أرقام حقيقية، ومنها اللي ما اتباعش.',s:'soon'},
  {t:'LedgerLens',a:'LedgerLens',d:'Reads messy statements and explains where the money went, with an eval of its own mistakes.',da:'بيقرأ كشوف الحساب المبعثرة ويشرح الفلوس راحت فين، مع تقييم لأخطائه.',s:'soon'},
- {t:'Arabic AI Assistant',a:'مساعد ذكاء اصطناعي عربي',d:'An assistant designed Arabic-first: direction, citations, mixed-script text, confidence.',da:'مساعد مصمم بالعربي أولًا: الاتجاه، المصادر، النص المختلط، مستوى الثقة.',s:'soon'},
- {t:'AI Trust Patterns',a:'أنماط الثقة في الذكاء الاصطناعي',d:'A pattern library for showing uncertainty, sources and failure states in AI interfaces.',da:'مكتبة أنماط لعرض عدم اليقين والمصادر وحالات الفشل في واجهات الذكاء الاصطناعي.',s:'soon'},
- {t:'Jasad MVP',a:'جسد MVP',d:'A small product MVP taken from idea to first users.',da:'منتج صغير من الفكرة لأول مستخدمين.',s:'soon'},
+ {t:'Arabic AI Assistant',a:'مساعد ذكاء اصطناعي عربي',d:'An assistant designed Arabic-first, with trust patterns for sources, uncertainty and failure states.',da:'مساعد مصمم بالعربي أولًا، بأنماط ثقة للمصادر وعدم اليقين وحالات الفشل.',s:'soon'},
  {t:'Opportunity Finder Agent',a:'وكيل البحث عن الفرص',d:'An agent that scans listings and ranks opportunities against a profile, with logs you can read.',da:'وكيل بيمسح الإعلانات ويرتب الفرص حسب ملف شخصي، مع سجلات تقدر تقراها.',s:'soon'},
- {t:'WhatsApp Orders Bot',a:'بوت طلبات واتساب',d:'Turns chat messages into structured orders for small shops.',da:'بيحوّل رسائل الشات لطلبات منظمة للمحلات الصغيرة.',s:'soon'},
- {t:'Meeting-to-Tasks',a:'من الاجتماع للمهام',d:'Turns meeting notes into owned, dated tasks.',da:'بيحوّل ملاحظات الاجتماع لمهام لها مسؤول وتاريخ.',s:'soon'},
- {t:'UX Audit Service',a:'خدمة مراجعة UX',d:'A repeatable audit for Arabic and bilingual products, packaged as a service.',da:'مراجعة قابلة للتكرار للمنتجات العربية وثنائية اللغة، مقدمة كخدمة.',s:'soon'}
+ {t:'WhatsApp Orders Bot',a:'بوت طلبات واتساب',d:'Turns chat messages into structured orders for small shops. The automation behind SHAGAL.',da:'بيحوّل رسائل الشات لطلبات منظمة للمحلات الصغيرة. الأتمتة اللي ورا SHAGAL.',s:'soon'},
+ {t:'Jasad MVP',a:'جسد MVP',d:'A small product taken from idea to first users, with the growth numbers.',da:'منتج صغير من الفكرة لأول مستخدمين، بأرقام النمو.',s:'soon'}
 ];
 const L={ship:['Shipped','منشور'],live:['Live demo','ديمو شغال'],soon:['In progress','قيد التنفيذ']};
 const g=document.getElementById('grid');

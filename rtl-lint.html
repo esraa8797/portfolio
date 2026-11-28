@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RTL Lint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Paste HTML and CSS. RTL Lint finds what will break in Arabic and rewrites your CSS to logical properties. Runs in your browser, with a public eval suite.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: editor column (input) beside a report column (score → findings → fix → preview). Same tokens as the portfolio. */
+:root{
+  --bg:#F6F8F4;--bg2:#EAF0EA;--card:#fff;--ink:#0C1A12;--mute:#566B5E;--line:#D8E2D9;
+  --brand:#027A48;--brand-ink:#fff;--soft:#E3F4EA;
+  --err:#B42318;--errbg:#FEE4E2;--warn:#B54708;--warnbg:#FEF0C7;--info:#175CD3;--infobg:#E0EAFF;
+  --display:"Space Grotesk","Cairo",system-ui,sans-serif;--body:"Space Grotesk","Cairo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--brand-ink:#04140B;--soft:#10291B;
+  --err:#FDA29B;--errbg:#3A1512;--warn:#FEC84B;--warnbg:#3A2A08;--info:#84ADFF;--infobg:#152041;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--brand-ink:#04140B;--soft:#10291B;
+  --err:#FDA29B;--errbg:#3A1512;--warn:#FEC84B;--warnbg:#3A2A08;--info:#84ADFF;--infobg:#152041;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;padding-block:36px 64px}
+a{color:var(--brand)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.back{font-weight:600;text-decoration:none;color:var(--mute);font-size:14px}.back:hover{color:var(--brand)}
+.eyebrow{display:inline-block;background:var(--soft);color:var(--brand);font-weight:600;font-size:13px;padding:4px 12px;border-radius:999px}
+h1{font-family:var(--display);font-size:clamp(34px,5.5vw,56px);line-height:1.05;letter-spacing:-.03em;margin:14px 0 12px;text-wrap:balance}
+h1 .ar{font-family:"Cairo",sans-serif;font-weight:800;letter-spacing:0;color:var(--brand)}
+.lede{color:var(--mute);max-width:64ch;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.ed label{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+.ed label + textarea{margin-bottom:14px}
+textarea{width:100%;min-height:180px;resize:vertical;font:13px/1.55 var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;tab-size:2}
+textarea:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,select{font:inherit;font-size:14px;font-weight:600;border-radius:10px;padding:8px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--brand)}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0}
+/* report */
+.summary{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.score{width:92px;height:92px;flex:none;position:relative}
+.score svg{width:100%;height:100%;transform:rotate(-90deg)}
+.score .v{position:absolute;inset:0;display:grid;place-items:center;font:700 28px/1 var(--display);font-variant-numeric:tabular-nums}
+.counts{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-size:12px;font-weight:700;padding:3px 10px;font-variant-numeric:tabular-nums}
+.pill.error{background:var(--errbg);color:var(--err)}.pill.warn{background:var(--warnbg);color:var(--warn)}.pill.info{background:var(--infobg);color:var(--info)}
+.verdict{font-weight:600;margin:4px 0 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:18px 0 14px;overflow-x:auto}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mute);padding:8px 12px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brand)}
+.list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.f{display:grid;grid-template-columns:4px minmax(0,1fr);gap:12px;padding:10px 12px 10px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.f .bar{border-radius:10px 0 0 10px}.f.error .bar{background:var(--err)}.f.warn .bar{background:var(--warn)}.f.info .bar{background:var(--info)}
+.f .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-bottom:2px}
+.f .meta code{font:600 12px var(--mono);color:var(--ink)}
+.f p{margin:0;font-size:14px}
+.f p code,.ok code{font:13px var(--mono);background:var(--bg2);padding:1px 5px;border-radius:5px}
+.f .fix{margin-top:6px;font:12px var(--mono);color:var(--brand);overflow-wrap:anywhere}
+.ok{padding:28px 12px;text-align:center;color:var(--mute)}
+pre{margin:0;font:13px/1.6 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;max-height:420px}
+.prev{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.prev{grid-template-columns:1fr}}
+.prev figure{margin:0}
+.prev figcaption{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.prev iframe{width:100%;height:260px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.evals table{width:100%;border-collapse:collapse;font-size:13px}
+.evals .tw{overflow-x:auto}
+.evals th{text-align:start;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:6px 8px;border-bottom:1px solid var(--line)}
+.evals td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.evals td:first-child{width:56px}
+.pass{color:var(--brand);font-weight:700}.fail{color:var(--err);font-weight:700}
+.big{font:700 40px/1 var(--display);font-variant-numeric:tabular-nums}
+section.why{margin-top:48px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:820px){section.why{grid-template-columns:minmax(0,1fr)}}
+.why h2{font-family:var(--display);font-size:18px;margin:0 0 6px;letter-spacing:-.01em}
+.why p{margin:0;color:var(--mute);font-size:15px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <a class="back" href="./">← Esraa Alaa · Product Builder</a>
+    <span class="eyebrow">Project 03 · Live tool · No sign-up</span>
+  </div>
+  <h1>RTL Lint <span class="ar">قبل ما يبوظ بالعربي</span></h1>
+  <p class="lede">Paste the HTML and CSS of any screen. RTL Lint shows what will break when it runs in Arabic, scores it, and rewrites your CSS to logical properties so one stylesheet works in both directions. Everything runs in your browser. Nothing is uploaded.</p>
+
+  <div class="grid">
+    <div class="panel ed">
+      <label for="html">HTML <span id="hl"></span></label>
+      <textarea id="html" spellcheck="false" aria-describedby="hint"></textarea>
+      <label for="css">CSS <span id="cl"></span></label>
+      <textarea id="css" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="primary" id="run" type="button">Check again</button>
+        <select id="sample" aria-label="Load a sample">
+          <option value="login">Sample: login screen</option>
+          <option value="checkout">Sample: checkout card</option>
+          <option value="clean">Sample: a clean screen</option>
+        </select>
+        <button id="clear" type="button">Clear</button>
+      </div>
+      <p class="hint" id="hint">Checks as you type. The samples are made-up screens with typical mistakes.</p>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <div class="summary">
+        <div class="score" aria-label="RTL readiness score">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="var(--line)" stroke-width="3.5"/><circle id="arc" cx="18" cy="18" r="15.5" fill="none" stroke="var(--brand)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="0"/></svg>
+          <span class="v" id="score">0</span>
+        </div>
+        <div>
+          <div class="counts" id="counts"></div>
+          <p class="verdict" id="verdict"></p>
+        </div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="t-find" aria-selected="true" data-p="p-find">Findings</button>
+        <button role="tab" id="t-fix" aria-selected="false" data-p="p-fix">Fixed CSS</button>
+        <button role="tab" id="t-prev" aria-selected="false" data-p="p-prev">Preview in Arabic</button>
+        <button role="tab" id="t-evals" aria-selected="false" data-p="p-evals">Evals</button>
+      </div>
+      <div id="p-find" role="tabpanel"><ul class="list" id="list"></ul></div>
+      <div id="p-fix" role="tabpanel" hidden>
+        <div class="row" style="margin-bottom:10px"><button id="copy" type="button">Copy fixed CSS</button><span class="hint" id="copied" style="margin:0"></span></div>
+        <pre id="fixed"></pre>
+        <p class="hint">Only safe, mechanical rewrites are applied (left/right → start/end). Fonts, line height and letter spacing need a human decision, so they stay as findings.</p>
+      </div>
+      <div id="p-prev" role="tabpanel" hidden>
+        <div class="prev">
+          <figure><figcaption>Your CSS, in RTL</figcaption><iframe id="pv1" title="Original CSS rendered right to left" sandbox=""></iframe></figure>
+          <figure><figcaption>Fixed CSS, in RTL</figcaption><iframe id="pv2" title="Fixed CSS rendered right to left" sandbox=""></iframe></figure>
+        </div>
+        <p class="hint">Both previews force <code>dir="rtl"</code> on the snippet, so you can see what moves and what stays stuck.</p>
+      </div>
+      <div id="p-evals" role="tabpanel" hidden class="evals">
+        <div class="row" style="gap:18px;margin-bottom:12px"><span class="big" id="evscore"></span><span class="hint" style="margin:0;max-width:44ch">Each case says which rules must fire and which must stay quiet. Clean cases exist to catch false alarms, because a linter that cries wolf gets ignored.</span></div>
+        <div class="tw"><table><thead><tr><th>Result</th><th>Case</th><th>Detail</th></tr></thead><tbody id="evrows"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="why">
+    <div><h2>Why I built it</h2><p>Building my Arabic RTL UI Kit, the same mistakes came up on every screen: margins stuck on the wrong side, inputs that type backwards, brand names that jumble punctuation. Developers kept asking me to "just check it". This is that check, automated.</p></div>
+    <div><h2>What it decides</h2><p>Mechanical fixes (physical → logical properties) are rewritten for you. Anything that needs judgment, like fonts, line height or icon mirroring, is reported with the reason, so a person decides.</p></div>
+    <div><h2>What it can't do yet</h2><p>It reads code, not pixels, so it won't see an image with English text baked in. It only knows the rules it has, listed in the evals. Next: a browser extension that runs it on the live page.</p></div>
+  </section>
+
+  <footer><span>Built by Esraa Alaa · Arabic-first products</span><a href="https://github.com/esraa8797/portfolio">Source on GitHub</a></footer>
+</main>
+
+<script src="rtl-lint.js"></script>
+<script src="rtl-lint.evals.js"></script>
+<script>
+(function(){
+const SAMPLES={
+login:{html:`<html lang="ar">
+<body>
+  <form class="login">
+    <h1>تسجيل الدخول</h1>
+    <label>البريد الإلكتروني</label>
+    <input type="email" placeholder="name@company.com">
+    <label>اسم المستخدم</label>
+    <input type="text">
+    <p class="note">نسيت كلمة السر؟ تواصل مع Payout Desk.</p>
+    <button>دخول <i class="icon arrow-right"></i></button>
+  </form>
+</body>
+</html>`,css:`.login {
+  font-family: "Inter", "Helvetica Neue";
+  line-height: 1.25;
+  padding: 24px 32px 24px 16px;
+  text-align: left;
+}
+.login h1 {
+  letter-spacing: 0.04em;
+  margin-left: 0;
+}
+.login label { float: left; margin-right: 8px; }
+.login .note { font-style: italic; }
+.login button { margin-left: auto; padding-right: 12px; }`},
+checkout:{html:`<div class="card" dir="rtl">
+  <h3>ملخص الطلب</h3>
+  <div class="row"><span>الإجمالي</span><span class="amt">EGP 1,250</span></div>
+  <p dir="ltr">سيتم الخصم خلال ٢٤ ساعة</p>
+  <textarea placeholder="ملاحظات"></textarea>
+  <a class="next">التالي <i class="chevron-right"></i></a>
+</div>`,css:`.card { border-left: 4px solid #027A48; padding-left: 16px; }
+.card .row { display: flex; }
+.card .amt { position: absolute; right: 16px; text-align: right; }
+.card .next { float: right; }
+.badge { border-radius: 8px 0 0 8px; transform: translateX(12px); }`},
+clean:{html:`<html lang="ar" dir="rtl">
+<body>
+  <form class="login">
+    <h1>تسجيل الدخول</h1>
+    <label for="e">البريد الإلكتروني</label>
+    <input id="e" type="email" dir="ltr">
+    <label for="n">الاسم</label>
+    <input id="n" type="text" dir="auto">
+    <p>محتاج مساعدة؟ كلّم فريق <bdi>Payout Desk.</bdi></p>
+  </form>
+</body>
+</html>`,css:`.login {
+  font-family: "Cairo", "Inter", sans-serif;
+  line-height: 1.7;
+  padding-inline: 16px 32px;
+  text-align: start;
+}
+.login button { margin-inline-start: auto; }`}
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const md=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>");
+const lines=s=>s?s.split("\n").length+" lines":"";
+let last=null;
+function load(k){$("html").value=SAMPLES[k].html;$("css").value=SAMPLES[k].css;run()}
+function run(){
+  const h=$("html").value,c=$("css").value;
+  $("hl").textContent=lines(h);$("cl").textContent=lines(c);
+  const r=RTLLint.lint(h,c);last=r;
+  $("score").textContent=r.score;
+  $("arc").setAttribute("stroke-dashoffset",(97.4*(1-r.score/100)).toFixed(1));
+  $("arc").setAttribute("stroke",r.score>=85?"var(--brand)":r.score>=60?"var(--warn)":"var(--err)");
+  const n={error:0,warn:0,info:0};r.findings.forEach(f=>n[f.sev]++);
+  $("counts").innerHTML=`<span class="pill error">${n.error} breaks</span><span class="pill warn">${n.warn} risks</span><span class="pill info">${n.info} checks</span>`;
+  $("verdict").textContent=!h.trim()&&!c.trim()?"Paste some code to check it.":r.score>=85?"Ready for Arabic, with minor checks.":r.score>=60?"Works, but Arabic users will notice.":"This will visibly break in Arabic.";
+  $("list").innerHTML=r.findings.length?r.findings.map(f=>`<li class="f ${f.sev}"><span class="bar"></span><div><div class="meta"><code>${f.rule}</code><span>${f.src.toUpperCase()} · line ${f.line}</span></div><p>${md(f.msg)}</p>${f.fix?`<div class="fix">→ ${esc(f.fix)}</div>`:""}</div></li>`).join(""):`<li class="ok">No RTL problems found by the current rules.</li>`;
+  $("fixed").textContent=r.fixedCSS||"/* No CSS to fix */";
+  const doc=(css)=>`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>body{margin:12px;font:14px/1.5 system-ui,sans-serif;color:#0C1A12;background:#fff}${css}</style></head><body>${h.replace(/<\/?(html|body|head)[^>]*>/gi,"")}</body></html>`;
+  $("pv1").srcdoc=doc(c);$("pv2").srcdoc=doc(r.fixedCSS);
+}
+function evals(){
+  const r=RTLLintEvals.run(RTLLint);
+  $("evscore").textContent=`${r.passed}/${r.total}`;
+  $("evrows").innerHTML=r.results.map(x=>`<tr><td class="${x.pass?"pass":"fail"}">${x.pass?"Pass":"Fail"}</td><td>${esc(x.name)}</td><td>${x.pass?(x.got?(Array.isArray(x.got)?esc(x.got.join(", ")||"no findings"):"output matches"):""):esc(JSON.stringify({missed:x.missed,falseAlarms:x.falseAlarms,got:x.got,want:x.want}))}</td></tr>`).join("");
+}
+let t;["html","css"].forEach(id=>$(id).addEventListener("input",()=>{clearTimeout(t);t=setTimeout(run,180)}));
+$("run").onclick=run;$("sample").onchange=e=>load(e.target.value);
+$("clear").onclick=()=>{$("html").value="";$("css").value="";run()};
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>{x.setAttribute("aria-selected",x===b);$(x.dataset.p).hidden=x!==b})});
+$("copy").onclick=()=>{const txt=$("fixed").textContent;const ok=()=>$("copied").textContent="Copied";const fb=()=>{const s=getSelection(),rg=document.createRange();rg.selectNodeContents($("fixed"));s.removeAllRanges();s.addRange(rg);$("copied").textContent="Selected. Press Ctrl+C to copy."};try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}};
+load("login");evals();
+})();
+</script>
+</body>
+</html>
