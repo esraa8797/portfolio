@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opportunity Finder Agent</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="An agent that reads job and fellowship listings, filters and ranks them against a profile, explains every decision, and fills an application tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: control column (profile, listings, run) beside the agent's output (ranked → log → tracker → evals). Portfolio tokens. */
+:root{
+  --bg:#F6F8F4;--bg2:#EAF0EA;--card:#fff;--ink:#0C1A12;--mute:#566B5E;--line:#D8E2D9;
+  --brand:#027A48;--brand-ink:#fff;--soft:#E3F4EA;
+  --ap:#027A48;--apbg:#E3F4EA;--mb:#B54708;--mbbg:#FEF0C7;--sk:#667085;--skbg:#EEF0F2;--bad:#B42318;
+  --display:"Space Grotesk","Cairo",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--brand-ink:#04140B;--soft:#10291B;
+  --ap:#32D583;--apbg:#10291B;--mb:#FEC84B;--mbbg:#3A2A08;--sk:#98A2B3;--skbg:#1B2420;--bad:#FDA29B;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#07100B;--bg2:#0D1A13;--card:#0F1D15;--ink:#EAF4EE;--mute:#93A89B;--line:#1E3126;
+  --brand:#32D583;--brand-ink:#04140B;--soft:#10291B;
+  --ap:#32D583;--apbg:#10291B;--mb:#FEC84B;--mbbg:#3A2A08;--sk:#98A2B3;--skbg:#1B2420;--bad:#FDA29B;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.6 var(--display);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto;padding-block:36px 64px}
+a{color:var(--brand)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
+.back{font-weight:600;text-decoration:none;color:var(--mute);font-size:14px}.back:hover{color:var(--brand)}
+.eyebrow{display:inline-block;background:var(--soft);color:var(--brand);font-weight:600;font-size:13px;padding:4px 12px;border-radius:999px}
+h1{font-size:clamp(34px,5.5vw,56px);line-height:1.05;letter-spacing:-.03em;margin:14px 0 12px;text-wrap:balance}
+.lede{color:var(--mute);max-width:68ch;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.panel + .panel{margin-top:14px}
+.panel h2{font-size:15px;margin:0 0 10px;letter-spacing:-.01em}
+label{display:block;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin:12px 0 5px}
+label:first-of-type{margin-top:0}
+input,textarea{width:100%;font:14px var(--display);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+textarea{min-height:120px;resize:vertical;font:13px/1.5 var(--mono)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+button{font:600 14px var(--display);border-radius:10px;padding:9px 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--brand)}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand);width:100%;font-size:15px;padding:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.summary{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.stat{flex:1;min-width:110px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--mute)}
+.stat.ap b{color:var(--ap)}.stat.mb b{color:var(--mb)}.stat.sk b{color:var(--sk)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0 14px;overflow-x:auto}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--mute);padding:8px 12px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brand)}
+.cards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.c{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:12px 14px}
+.c.skip{opacity:.72}
+.c .h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}
+.c h3{font-size:15px;margin:0;line-height:1.35}
+.c .o{font-size:13px;color:var(--mute)}
+.v{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.06em;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.v.apply{background:var(--apbg);color:var(--ap)}.v.maybe{background:var(--mbbg);color:var(--mb)}.v.skip{background:var(--skbg);color:var(--sk)}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:8px;align-items:center;margin-top:8px;font:600 12px var(--mono);font-variant-numeric:tabular-nums}
+.meter .t{height:6px;background:var(--bg2);border-radius:3px;overflow:hidden}.meter .t span{display:block;height:100%}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--brand)}
+.why{list-style:none;margin:8px 0 0;padding:0;font-size:13px;display:flex;flex-direction:column;gap:3px}
+.why li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px}
+.why .plus::before{content:"+";color:var(--ap);font-weight:700}.why .minus::before{content:"−";color:var(--mb);font-weight:700}
+.why .filter::before{content:"✕";color:var(--bad);font-weight:700}.why .warn::before{content:"!";color:var(--mb);font-weight:700}
+.log{font:12px/1.7 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:460px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.log .s{color:var(--brand);font-weight:600}.log .d{color:var(--mute)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+th{text-align:start;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--ap);font-weight:700}.no{color:var(--bad);font-weight:700}
+.big{font:700 40px/1 var(--display);font-variant-numeric:tabular-nums}
+section.notes{margin-top:44px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:820px){section.notes{grid-template-columns:minmax(0,1fr)}}
+.notes h2{font-size:18px;margin:0 0 6px}
+.notes p{margin:0;color:var(--mute);font-size:15px}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <a class="back" href="./">← Esraa Alaa · Product Builder</a>
+    <span class="eyebrow">Project 08 · Agent · Explains every decision</span>
+  </div>
+  <h1>Opportunity Finder Agent</h1>
+  <p class="lede">Applying is easy. Deciding what's worth applying to takes hours. This agent reads job and fellowship listings, drops the ones that can't work, scores the rest against your profile, and writes the good ones into an application tracker, with the reason for every call. Loaded with 12 sample listings from fictional organisations.</p>
+
+  <div class="grid">
+    <div>
+      <form class="panel" id="pf" onsubmit="return false">
+        <h2>Profile</h2>
+        <label for="roles">Target roles</label><input id="roles">
+        <label for="skills">Skills</label><input id="skills">
+        <label for="locs">Where you'd work</label><input id="locs">
+        <div class="two">
+          <div><label for="langs">Languages</label><input id="langs"></div>
+          <div><label for="years">Years of experience</label><input id="years" type="number" min="0" max="40"></div>
+        </div>
+        <p class="hint">Comma-separated. "Gulf" covers Saudi, UAE and Qatar. Changes re-run the agent.</p>
+      </form>
+      <div class="panel">
+        <h2>Add a listing</h2>
+        <label for="paste">Paste the text of any job or fellowship post</label>
+        <textarea id="paste" placeholder="Title on the first line, then the description. Include the deadline if it has one."></textarea>
+        <div class="row"><button type="button" id="add">Add and re-run</button><span class="hint" id="addmsg" style="margin:0"></span></div>
+        <p class="hint">The agent reads it into fields (role, location, deadline, years, languages) with rules. The rules are also what decide, so nothing is a black box.</p>
+      </div>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <div class="summary">
+        <div class="stat ap"><b id="n-ap">0</b><span>apply</span></div>
+        <div class="stat mb"><b id="n-mb">0</b><span>look closer</span></div>
+        <div class="stat sk"><b id="n-sk">0</b><span>skipped</span></div>
+        <div class="stat"><b id="n-ev">–</b><span>agrees with my labels</span></div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-p="p-rank">Ranked</button>
+        <button role="tab" aria-selected="false" data-p="p-log">Agent log</button>
+        <button role="tab" aria-selected="false" data-p="p-trk">Tracker rows</button>
+        <button role="tab" aria-selected="false" data-p="p-ev">Evals</button>
+      </div>
+      <div id="p-rank" role="tabpanel"><ul class="cards" id="cards"></ul></div>
+      <div id="p-log" role="tabpanel" hidden><div class="log" id="log"></div></div>
+      <div id="p-trk" role="tabpanel" hidden>
+        <div class="row" style="margin:0 0 10px"><button type="button" id="copy">Copy as CSV</button><button type="button" id="dl">Download .csv</button><span class="hint" id="cmsg" style="margin:0"></span></div>
+        <div class="tw"><table><thead><tr><th>Opportunity</th><th>Type</th><th>Deadline</th><th>Fit</th><th>Status</th></tr></thead><tbody id="trk"></tbody></table></div>
+        <p class="hint">Columns match the Job Application Tracker spreadsheet, so the rows paste straight in. Skipped listings are left out.</p>
+      </div>
+      <div id="p-ev" role="tabpanel" hidden>
+        <div class="row" style="gap:16px;margin:0 0 12px"><span class="big" id="evbig"></span><span class="hint" style="margin:0;max-width:48ch">I labelled each sample listing by hand before writing the scoring. Where the agent disagrees with me, the row says so, and I left it that way instead of tuning the labels to match.</span></div>
+        <div class="tw"><table><thead><tr><th>Match</th><th>Listing</th><th>My label</th><th>Agent</th></tr></thead><tbody id="ev"></tbody></table></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="notes">
+    <div><h2>Why it exists</h2><p>I sell a Job Application Tracker and a Study Abroad Tracker. Both assume you've already found the right openings. This is the step before: the agent finds and ranks them, then fills the tracker. Spreadsheet plus agent is one package.</p></div>
+    <div><h2>The design decision</h2><p>Rules decide, so every ranking can be explained line by line, and a person can disagree with a specific line. A model can help read messy listings, but it never gets the final say on someone's application.</p></div>
+    <div><h2>Where it's wrong</h2><p>It reads keywords, so a strong listing that uses different words gets missed (the Data Analyst case), and it is strict about experience gaps where a human would sometimes stretch. Next: let people mark a ranking wrong and learn from it.</p></div>
+  </section>
+
+  <footer><span>Built by Esraa Alaa · Sample organisations are fictional</span><a href="https://github.com/esraa8797/portfolio">Source on GitHub</a></footer>
+</main>
+<script src="opportunity.js"></script>
+<script src="opportunity.data.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=new Date().toISOString().slice(0,10);
+const P=OppData.PROFILE;
+const items=OppData.listings(Opp.parse,today);
+const list=a=>a.split(",").map(s=>s.trim()).filter(Boolean);
+$("roles").value=P.roles.join(", ");$("skills").value=P.skills.join(", ");$("locs").value=P.locations.join(", ");$("langs").value=P.languages.join(", ");$("years").value=P.years;
+let results=[];
+function profile(){return Object.assign({},P,{roles:list($("roles").value.toLowerCase()),skills:list($("skills").value.toLowerCase()),locations:list($("locs").value).map(s=>s.replace(/\b\w/g,c=>c.toUpperCase())),languages:list($("langs").value).map(s=>s.replace(/\b\w/g,c=>c.toUpperCase())),years:+$("years").value||0})}
+const COLOR={apply:"var(--ap)",maybe:"var(--mb)",skip:"var(--sk)"};
+const VL={apply:"Apply",maybe:"Look closer",skip:"Skip"};
+function render(){
+  const pr=profile();results=Opp.run(items,pr,today);
+  const n={apply:0,maybe:0,skip:0};results.forEach(r=>n[r.verdict]++);
+  $("n-ap").textContent=n.apply;$("n-mb").textContent=n.maybe;$("n-sk").textContent=n.skip;
+  $("cards").innerHTML=results.map(r=>`<li class="c ${r.verdict}"><div class="h"><div><h3>${esc(r.item.title)}</h3><div class="o">${esc([r.item.org,r.item.locations.join(", "),r.item.type,r.item.deadline&&("due "+r.item.deadline)].filter(Boolean).join(" · "))}</div></div><span class="v ${r.verdict}">${VL[r.verdict]}</span></div>${r.verdict!=="skip"?`<div class="meter"><div class="t"><span style="width:${r.score}%;background:${COLOR[r.verdict]}"></span></div><span>${r.score}</span></div>`:""}<details${r.verdict==="skip"?"":""}><summary>${r.verdict==="skip"?"Why it was dropped":"Why this score"}</summary><ul class="why">${r.log.map(l=>`<li class="${l.k}"><span>${esc(l.m)}</span></li>`).join("")}</ul></details></li>`).join("");
+  let lg=`<span class="s">run</span> ${today} · profile: ${esc(pr.roles.slice(0,3).join(", "))}… · ${items.length} listings\n`;
+  items.forEach((it,i)=>{const r=results.find(x=>x.id===i);lg+=`\n<span class="s">read</span>   #${i+1} ${esc(it.title)}\n<span class="d">         type=${it.type} loc=[${esc(it.locations.join(", "))}] deadline=${it.deadline||"none"} years=${it.minYears||"-"} lang=[${it.languages.join(", ")}]</span>\n`;r.log.forEach(l=>{lg+=`<span class="s">${l.k==="filter"?"filter":"score "}</span> ${esc(l.m)}\n`});lg+=`<span class="s">decide</span> ${r.verdict.toUpperCase()}${r.verdict!=="skip"?" ("+r.score+")":""}\n`});
+  lg+=`\n<span class="s">write</span>  ${n.apply+n.maybe} rows to tracker`;
+  $("log").innerHTML=lg;
+  const keep=results.filter(r=>r.verdict!=="skip");
+  $("trk").innerHTML=keep.length?keep.map(r=>`<tr><td>${esc(r.item.title)}</td><td>${r.item.type}</td><td class="n">${r.item.deadline||"–"}</td><td class="n">${r.score}</td><td>${r.verdict==="apply"?"To apply":"Review"}</td></tr>`).join(""):`<tr><td colspan="5">Nothing passed the filters. Try widening locations or roles.</td></tr>`;
+  const lab=results.filter(r=>r.item.expect);const ok=lab.filter(r=>r.verdict===r.item.expect).length;
+  $("n-ev").textContent=lab.length?`${ok}/${lab.length}`:"–";$("evbig").textContent=lab.length?`${ok}/${lab.length}`:"–";
+  $("ev").innerHTML=lab.map(r=>`<tr><td class="${r.verdict===r.item.expect?"ok":"no"}">${r.verdict===r.item.expect?"Agree":"Differs"}</td><td>${esc(r.item.title)}</td><td>${VL[r.item.expect]}</td><td>${VL[r.verdict]}</td></tr>`).join("");
+}
+let t;$("pf").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(render,200)});
+$("add").onclick=()=>{const v=$("paste").value.trim();if(!v){$("addmsg").textContent="Paste a listing first.";return}const it=Opp.parse(v);it.org="Pasted";items.push(it);$("paste").value="";$("addmsg").textContent=`Added "${it.title.slice(0,40)}".`;render()};
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>document.querySelectorAll(".tabs button").forEach(x=>{x.setAttribute("aria-selected",x===b);$(x.dataset.p).hidden=x!==b}));
+const csv=()=>Opp.toTrackerCSV(results,today);
+$("copy").onclick=()=>{const txt=csv();try{navigator.clipboard.writeText(txt).then(()=>$("cmsg").textContent="Copied. Paste into the tracker.",()=>$("cmsg").textContent="Copy blocked here. Use Download.")}catch(e){$("cmsg").textContent="Copy blocked here. Use Download."}};
+$("dl").onclick=()=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv()],{type:"text/csv"}));a.download=`opportunities-${today}.csv`;a.click();$("cmsg").textContent="Downloading…"}catch(e){$("cmsg").textContent="Download blocked here. Use Copy."}};
+render();
+})();
+</script>
+</body>
+</html>
