@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Payout Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="My Payout Desk Figma concept rebuilt as a working ops dashboard: filters, a detail drawer, safe bulk retry, name checks with lead approval, and a partner outage mode.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: portfolio header, then the app at its Figma proportions (220px sidebar + main + 480px drawer), then design-to-code notes.
+   The app is deliberately light-only, matching the Figma file. Colors sampled from the rendered frames. */
+:root{
+  --page:#F6F8F4;--pmute:#566B5E;--pline:#D8E2D9;--brand:#027A48;--soft:#E3F4EA;
+  --ink:#1F1F1F;--mute:#6B6B6B;--faint:#9A9A9A;--line:#E6E6E6;--side:#F7F7F7;--active:#ECECEC;--white:#fff;--sel:#EAF1FB;
+  --amber:#9A5B00;--amberbg:#FFF2DC;--amberline:#B7791F;
+  --red:#B42318;--redbg:#FDECEC;--redline:#E5484D;
+  --blue:#1D4FB8;--bluebg:#E7EEFB;
+  --green:#1E7A3C;--greenbg:#E6F4EA;
+  --grey:#555;--greybg:#EFEFEF;
+  --display:"Space Grotesk",system-ui,sans-serif;--ui:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+#layer{display:contents}
+html,body{background:var(--page)}
+body{margin:0;color:var(--ink);font:15px/1.55 var(--display);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1440px;margin:0 auto;padding-block:32px 64px}
+a{color:var(--brand)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.back{font-weight:600;text-decoration:none;color:var(--pmute);font-size:14px}.back:hover{color:var(--brand)}
+.eyebrow{display:inline-block;background:var(--soft);color:var(--brand);font-weight:600;font-size:13px;padding:4px 12px;border-radius:999px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.03em;margin:12px 0 10px;text-wrap:balance}
+.lede{color:var(--pmute);max-width:72ch;margin:0 0 14px}
+.try{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px;font-size:13px}
+.try button{font:600 13px var(--display);border:1px solid var(--pline);background:#fff;color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.try button:hover{border-color:var(--brand);color:var(--brand)}
+.try span{color:var(--pmute);align-self:center}
+
+/* ---------- app ---------- */
+.app{font:14px/1.4 var(--ui);background:var(--white);border:1px solid var(--pline);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:220px minmax(0,1fr);height:900px;max-height:calc(100vh - 40px);min-height:640px;position:relative}
+.side{background:var(--side);border-inline-end:1px solid var(--line);display:flex;flex-direction:column;padding:22px 12px 0}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:16px;padding:0 8px 22px}
+.brand i{width:28px;height:28px;border-radius:6px;background:var(--ink)}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{all:unset;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--mute);cursor:pointer;font-size:14px}
+.nav button::before{content:"";width:12px;height:12px;border:1.5px solid currentColor;border-radius:3px;opacity:.7}
+.nav button[aria-current="page"]{background:var(--active);color:var(--ink);font-weight:700}
+.nav button:focus-visible{outline:2px solid var(--blue)}
+.nav .count{margin-inline-start:auto;font-size:12px;color:var(--amber);font-weight:700}
+.me{margin-top:auto;border-top:1px solid var(--line);margin-inline:-12px;padding:16px 24px;display:flex;align-items:center;gap:10px;font-size:13px}
+.me i{width:22px;height:22px;border-radius:50%;background:var(--active)}
+.me select{font:13px var(--ui);border:0;background:transparent;color:var(--ink);cursor:pointer;padding:0}
+.main{overflow:auto;position:relative;display:flex;flex-direction:column;min-width:0;grid-row:1}
+.side{grid-row:1}
+@media (min-width:1101px){.app.drawer-open .main{margin-inline-end:480px}.app.drawer-open .scrim{display:none}}
+.banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--redbg);border-bottom:1px solid var(--redline);color:var(--ink);padding:12px 32px;font-size:13px}
+.banner b{color:var(--red)}
+.banner .sp{flex:1}
+.view{padding:28px 32px 40px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px}
+.head h2{font-size:22px;margin:0;font-weight:700}
+.head p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.upd{font-size:12px;color:var(--mute);white-space:nowrap;margin-top:6px}
+/* overview */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:28px}
+.kpi{all:unset;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding:18px 20px;cursor:pointer;display:block;position:relative}
+.kpi:hover,.kpi:focus-visible{border-color:var(--ink)}
+.kpi.warn{border-color:var(--amberline)}
+.kpi .l{font-size:13px;color:var(--mute)}
+.kpi .v{font-size:32px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .s{font-size:12px;color:var(--mute)}
+.kpi.warn .s{color:var(--amber)}
+.kpi::after{content:"→";position:absolute;top:16px;inset-inline-end:20px;color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-bottom:28px}
+h3.sec{font-size:16px;font-weight:700;margin:0 0 12px}
+.box{border:1px solid var(--line);border-radius:6px;padding:4px 20px}
+.li{display:grid;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}
+.ph .li{grid-template-columns:minmax(0,1fr) auto auto}
+.es .li{grid-template-columns:90px minmax(0,1fr) auto;cursor:pointer}
+.es .li:hover b{text-decoration:underline}
+.li .r{text-align:end;color:var(--mute);font-size:13px}
+.li .t{color:var(--amber);font-size:13px;text-align:end}
+.li .d{color:var(--mute);font-size:13px}
+.team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:28px 20px}
+.team > div{display:flex;gap:10px;align-items:center}
+.team i{width:24px;height:24px;border-radius:50%;background:var(--active);flex:none}
+.team small{display:block;color:var(--mute);font-size:12px}
+.team .w small{color:var(--amber)}
+/* transactions */
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{all:unset;padding:0 0 10px;color:var(--mute);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;font-size:14px}
+.tabs button[aria-selected="true"]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
+.tabs button:focus-visible{outline:2px solid var(--blue)}
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.search{width:300px;max-width:100%;border:1px solid var(--line);border-radius:6px;padding:9px 12px;font:13px var(--ui);color:var(--ink)}
+.search::placeholder{color:var(--faint)}
+.filt{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--mute)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:620px}
+thead th{background:var(--side);text-align:start;font-size:12px;font-weight:700;color:var(--mute);padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:13px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#FAFAFA}
+tbody tr.on{background:var(--sel)}
+td.id{font-weight:700}
+td.cb,th.cb{width:30px;padding-inline-start:0}
+input[type=checkbox]{width:14px;height:14px;accent-color:var(--ink);cursor:pointer;margin:0}
+.time.late{color:var(--amber);font-weight:700}
+.time{color:var(--mute);font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px 2px 8px;font-size:12px}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.p-failed{background:var(--redbg);color:var(--red)}.p-hold{background:var(--amberbg);color:var(--amber)}.p-proc,.p-sent{background:var(--bluebg);color:var(--blue)}.p-paid{background:var(--greenbg);color:var(--green)}.p-await{background:var(--greybg);color:var(--grey)}
+.note{margin-top:14px;font-size:13px;color:var(--mute)}
+.empty{text-align:center;padding:72px 16px}
+.empty .ck{width:56px;height:56px;border-radius:50%;background:var(--greenbg);color:var(--green);display:grid;place-items:center;margin:0 auto 18px;font-size:22px}
+.empty h4{margin:0 0 6px;font-size:17px}
+.empty p{margin:0 0 18px;color:var(--mute)}
+/* buttons */
+.btn{font:14px var(--ui);border-radius:6px;padding:9px 16px;border:1px solid #D0D0D0;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.danger{background:#fff;border-color:var(--redline);color:var(--red)}
+.btn:disabled{color:var(--faint);border-color:var(--line);cursor:not-allowed;background:#fff}
+.btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* bulk bar */
+.bulk{position:sticky;bottom:24px;margin:24px auto 0;width:min(640px,100%);background:var(--ink);color:#fff;border-radius:10px;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 20px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.bulk span{flex:1;font-size:14px}
+.bulk .btn{padding:7px 14px;font-size:13px}
+.bulk .btn.ghost{background:transparent;color:#fff;border-color:#555}
+/* drawer */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.04);z-index:5}
+.drawer{position:absolute;top:0;bottom:0;inset-inline-end:0;width:480px;max-width:100%;background:#fff;border-inline-start:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.06);z-index:6;display:flex;flex-direction:column;overflow-y:auto}
+.dh{padding:24px 24px 16px;border-bottom:1px solid var(--line)}
+.dh .row{display:flex;align-items:center;gap:10px}
+.dh h3{margin:0;font-size:20px}
+.dh .x{all:unset;margin-inline-start:auto;font-size:18px;color:var(--mute);cursor:pointer;padding:2px 6px;border-radius:4px}
+.dh .x:focus-visible{outline:2px solid var(--blue)}
+.dh p{margin:6px 0 0;color:var(--mute);font-size:13px}
+.db{padding:20px 24px;display:flex;flex-direction:column;gap:18px}
+.why{border:1px solid var(--redline);background:var(--redbg);border-radius:6px;padding:14px 16px}
+.why.ok{border-color:#9AD3AE;background:var(--greenbg)}
+.why.amb{border-color:var(--amberline);background:var(--amberbg)}
+.why.grey{border-color:#CFCFCF;background:var(--greybg)}
+.why .k{font-size:13px;font-weight:700;color:var(--red);margin-bottom:4px}
+.why.ok .k{color:var(--green)}.why.amb .k{color:var(--amber)}.why.grey .k{color:var(--grey)}
+.why .h{font-size:15px;font-weight:700;line-height:1.4}
+.why .n{font-size:13px;margin-top:6px}
+.why .c{font-size:11px;color:var(--mute);margin-top:4px}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.acts .btn{width:100%}
+.hint{font-size:11px;color:var(--mute);margin-top:-10px;text-align:end}
+.dl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;font-size:13px;margin:0}
+.dl dt{color:var(--mute)}.dl dd{margin:0}
+h4.s{font-size:14px;margin:0 0 10px}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;inset-block:8px 8px;inset-inline-start:5px;width:1.5px;background:#CFCFCF}
+.tl li{position:relative;padding-inline-start:26px;margin-bottom:16px;font-size:13px}
+.tl li::before{content:"";position:absolute;inset-inline-start:0;top:3px;width:12px;height:12px;border-radius:50%;border:1.5px solid #8A8A8A;background:#fff}
+.tl li.hot::before{background:var(--red);border-color:var(--red)}
+.tl li.hot b{font-weight:700}
+.tl small{display:block;color:var(--mute);font-size:11px}
+.presence{margin:auto 24px 24px;background:var(--side);border-radius:6px;padding:12px 16px;font-size:12px;color:var(--mute)}
+textarea,input.txt{width:100%;font:13px var(--ui);color:var(--ink);border:1px solid #D0D0D0;border-radius:6px;padding:9px 10px}
+textarea{min-height:64px;resize:vertical}
+textarea:focus,input.txt:focus,.search:focus,select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+/* name check */
+.cmp{display:flex;flex-direction:column;gap:8px}
+.cmp div{border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+.cmp small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}
+.cmp span{font-size:15px;font-weight:600}
+.cmp mark{background:var(--amberbg);color:var(--amber);border-radius:3px;padding:0 2px}
+.diff{font-size:13px;color:var(--amber)}
+.ctx{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.ctx li::before{content:"✓ ";color:var(--green);font-weight:700}
+.lead{border:1px dashed #BDBDBD;border-radius:6px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.lead.locked{opacity:.55}
+.lead .lbl{font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.lead .row{display:flex;gap:8px;flex-wrap:wrap}
+/* dialog */
+.dlg-scrim{position:absolute;inset:0;background:rgba(15,15,15,.35);z-index:10;display:grid;place-items:center;padding:16px}
+.dlg{background:#fff;border-radius:10px;width:min(560px,100%);max-height:100%;overflow:auto;padding:24px;box-shadow:0 24px 48px rgba(0,0,0,.2)}
+.dlg h3{margin:0 0 6px;font-size:20px}
+.dlg > p{margin:0 0 18px;color:var(--mute);font-size:14px}
+.grp{border:1px solid var(--line);border-radius:6px;margin-bottom:12px}
+.grp .gh{padding:12px 16px;border-bottom:1px solid var(--line)}
+.grp .gh b{display:block}
+.grp .gh small{color:var(--mute);font-size:12px}
+.grp.ok .gh b{color:var(--green)}.grp.no .gh b{color:var(--mute)}
+.grp ul{list-style:none;margin:0;padding:6px 16px}
+.grp li{display:grid;grid-template-columns:90px minmax(0,1fr);gap:8px;padding:7px 0;font-size:13px;border-bottom:1px solid var(--line)}
+.grp li:last-child{border:0}
+.grp li span{color:var(--mute)}
+.warnbox{border:1px solid var(--amberline);background:var(--amberbg);border-radius:6px;padding:12px 16px;font-size:13px;margin-bottom:12px}
+.warnbox b{display:block}
+.dlg .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.toast{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:10px 16px;font-size:13px;z-index:20;max-width:calc(100% - 32px)}
+/* responsive */
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.team{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);height:auto;max-height:none;min-height:0}
+  .side{padding:12px;flex-direction:row;align-items:center;gap:8px;overflow-x:auto;border-inline-end:0;border-bottom:1px solid var(--line)}
+  .brand{padding:0 8px 0 0}.brand span{display:none}
+  .nav{flex-direction:row}.nav button{padding:7px 10px;white-space:nowrap}.nav button::before{display:none}
+  .me{margin:0;border:0;padding:0 0 0 8px}.me span{display:none}
+  .view{padding:20px 16px 32px}.banner{padding:12px 16px}
+  .main{min-height:640px}
+  .drawer{position:fixed;width:100%}
+  .scrim{position:fixed}
+  .dlg-scrim{position:fixed}
+  .acts{grid-template-columns:1fr}
+}
+/* notes */
+section.notes{margin-top:40px}
+section.notes h2{font-size:26px;letter-spacing:-.02em;margin:0 0 6px}
+section.notes > p{color:var(--pmute);margin:0 0 18px;max-width:72ch}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:900px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border:1px solid var(--pline);border-radius:12px;padding:16px 18px}
+.card h3{font-size:16px;margin:0 0 6px}
+.card p{margin:0;color:var(--pmute);font-size:14px}
+.card code{font:12px ui-monospace,Menlo,monospace;background:var(--page);padding:1px 5px;border-radius:4px}
+footer{margin-top:44px;padding-top:20px;border-top:1px solid var(--pline);font-size:14px;color:var(--pmute);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:no-preference){.drawer{animation:in .18s ease-out}@keyframes in{from{transform:translateX(24px);opacity:.4}}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top">
+    <a class="back" href="./">← Esraa Alaa · Product Builder</a>
+    <span class="eyebrow">Project 04 · Figma → working code</span>
+  </div>
+  <h1>Payout Desk</h1>
+  <p class="lede">An ops dashboard for a money-transfer company, designed in Figma as seven static frames, now one working app. Every screen answers the same question: if the system gets this wrong, can we take it back? All names, partners and numbers are fictional.</p>
+  <div class="try" aria-label="Things to try">
+    <span>Try:</span>
+    <button type="button" data-try="drawer">Open a blocked transfer</button>
+    <button type="button" data-try="name">Review a name mismatch</button>
+    <button type="button" data-try="bulk">Bulk retry the stuck ones</button>
+    <button type="button" data-try="outage">Take Partner Alpha down</button>
+  </div>
+
+  <div class="app" id="app">
+    <aside class="side">
+      <div class="brand"><i></i><span>Payout Ops</span></div>
+      <nav class="nav" aria-label="App">
+        <button type="button" data-view="overview">Overview</button>
+        <button type="button" data-view="tx">Transactions</button>
+        <button type="button" data-view="esc">Escalations <span class="count" id="esccount"></span></button>
+      </nav>
+      <div class="me"><i></i><label for="who" class="sr" hidden>Signed in as</label><select id="who" aria-label="Signed in as"><option value="Nour">Nour · Ops agent</option><option value="Karim">Karim · Ops lead</option></select></div>
+    </aside>
+    <div class="main" id="main">
+      <div class="banner" id="banner" hidden></div>
+      <div class="view" id="view"></div>
+    </div>
+    <div id="layer"></div>
+  </div>
+
+  <section class="notes">
+    <h2>From frames to a working product</h2>
+    <p>The Figma file had seven frames, each a frozen moment. Turning them into code meant deciding what is data, what is a rule, and what happens between the frames.</p>
+    <div class="grid3">
+      <div class="card"><h3>Numbers are computed, not drawn</h3><p>In Figma "Stuck &gt; SLA 23" was a text layer. Here every count, tab badge and KPI is derived from the transfer list, so when you retry or approve something, the overview changes with it.</p></div>
+      <div class="card"><h3>Reversibility is a rule in code</h3><p>Each failure code carries one property: can a retry fix it? <code>ACC-403</code> can't, so Retry is disabled with the reason under it. A timeout can, so it's allowed. The same rule decides who's in or out of a bulk retry.</p></div>
+      <div class="card"><h3>States the frames didn't show</h3><p>What does the table look like mid-outage, after a retry, or when a filter is empty? Frames 06 and 07 hinted at it; the code had to answer it everywhere: outage pauses retries, relabels affected rows, and blocks bulk retry for that partner.</p></div>
+      <div class="card"><h3>Roles change what you can do</h3><p>Switch the user at the bottom of the sidebar. An agent can request a name correction; only the lead can approve an override, and only with a written reason, which goes into the timeline.</p></div>
+      <div class="card"><h3>Layout, not coordinates</h3><p>Figma exports absolute positions. I rebuilt the layout with grid and flex at the file's proportions (220px sidebar, 480px drawer), so it holds up on a laptop and collapses on a phone.</p></div>
+      <div class="card"><h3>What I left out</h3><p>Partners and Audit log pages, real time, and a back end. Changes live in this tab only and reset on reload. The point is the decision logic, not the plumbing.</p></div>
+    </div>
+  </section>
+
+  <footer><span>Built by Esraa Alaa · Designed in Figma, built in plain HTML, CSS and JS</span><a href="https://github.com/esraa8797/portfolio">Source on GitHub</a></footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+/* ---------- data ---------- */
+const CODES={
+  "ACC-403":{label:"Beneficiary account is temporarily blocked by the receiving bank.",next:"Escalate to your lead. Retrying won't help.",retry:false},
+  "TMO-504":{label:"Partner didn't respond in time.",next:"Safe to retry. Temporary errors usually clear on the next attempt.",retry:true},
+  "NET-502":{label:"Partner gateway returned a temporary error.",next:"Safe to retry.",retry:true},
+  "LIM-3":{label:"Retry limit reached (3 of 3).",next:"Escalate instead of retrying again.",retry:false}
+};
+const PARTNERS={Alpha:"Operational",Beta:"Degraded",Gamma:"Operational"};
+const T=[
+ {id:"TX-48213",created:"06:48",sender:"Ahmed Saleh",phone:"+971 50 *** 4471",ben:"Mohamed Hassan",acct:"Bank account ••6620",amt:12500,src:"1,420 AED",fee:"18 AED",partner:"Alpha",status:"failed",mins:134,who:"Nour",code:"ACC-403",retries:2,
+  tl:[["Partner returned ACC-403","07:58 · System",1],["Retry 2 sent to Partner Alpha","07:41 · Nour"],["Failed: no response from partner","07:20 · System"],["Retry 1 sent","07:02 · Nour"],["Created and validated","06:48 · System"]]},
+ {id:"TX-48207",created:"06:40",sender:"Sara Nabil",phone:"+966 55 *** 1902",ben:"Mona Farouk",acct:"Bank account ••3318",amt:4200,src:"1,190 SAR",fee:"9 SAR",partner:"Beta",status:"hold",mins:141,who:"Ali",name:{typed:"Mona Farouk Ahmed",bank:"Mouna Farouk Ahmed"},
+  tl:[["On hold: name doesn't match bank account","06:41 · System",1],["Created","06:40 · System"]]},
+ {id:"TX-48199",created:"07:55",sender:"Omar Adel",phone:"+971 52 *** 0388",ben:"Youssef Ali",acct:"Wallet ••0912",amt:30000,src:"3,410 AED",fee:"18 AED",partner:"Alpha",status:"failed",mins:118,who:"Karim",code:"LIM-3",retries:3,
+  tl:[["Escalated by Nour: retry limit reached","09:31 · Nour",1],["Retry 3 failed","09:20 · System"],["Created","07:55 · System"]]},
+ {id:"TX-48188",created:"09:20",sender:"Laila Samir",phone:"+965 9 *** 771",ben:"Hoda Ibrahim",acct:"Wallet ••4410",amt:850,src:"8.5 KWD",fee:"0.5 KWD",partner:"Gamma",status:"proc",mins:44,who:"Mai",tl:[["Processing","09:21 · System"],["Created","09:20 · System"]]},
+ {id:"TX-48176",created:"09:55",sender:"Khaled Mostafa",phone:"+974 33 *** 018",ben:"Amr Tarek",acct:"Bank account ••7701",amt:7300,src:"540 QAR",fee:"10 QAR",partner:"Gamma",status:"sent",mins:12,who:"Mai",tl:[["Sent to Partner Gamma","09:56 · System"],["Created","09:55 · System"]]},
+ {id:"TX-48170",created:"08:30",sender:"Rana Hany",phone:"+971 56 *** 2290",ben:"Nada Sherif",acct:"Bank account ••1185",amt:15000,src:"1,705 AED",fee:"18 AED",partner:"Beta",status:"failed",mins:91,who:"Nour",code:"TMO-504",retries:1,
+  tl:[["Failed: partner timeout (TMO-504)","09:10 · System",1],["Retry 1 sent","08:52 · Nour"],["Created","08:30 · System"]]},
+ {id:"TX-48164",created:"08:03",sender:"Tamer Fathy",phone:"+966 50 *** 6610",ben:"Mahmoud Reda",acct:"Wallet ••2205",amt:2100,src:"595 SAR",fee:"9 SAR",partner:"Alpha",status:"paid",mins:0,who:"Ali",tl:[["Paid out","08:19 · Partner Alpha"],["Created","08:03 · System"]]},
+ {id:"TX-48158",created:"08:44",sender:"Nermeen Fouad",phone:"+971 50 *** 7731",ben:"Karim Adel",acct:"Bank account ••5502",amt:6400,src:"728 AED",fee:"18 AED",partner:"Alpha",status:"failed",mins:72,who:"Nour",code:"NET-502",retries:0,
+  tl:[["Failed: partner gateway error (NET-502)","08:46 · System",1],["Created","08:44 · System"]]},
+ {id:"TX-48151",created:"09:05",sender:"Dalia Magdy",phone:"+966 54 *** 3307",ben:"Salma Yasser",acct:"Bank account ••8890",amt:9900,src:"2,805 SAR",fee:"9 SAR",partner:"Gamma",status:"hold",mins:58,who:"Mai",hold:"Compliance check over 9,000 EGP",tl:[["On hold: compliance check","09:06 · System",1],["Created","09:05 · System"]]},
+ {id:"TX-48143",created:"07:30",sender:"Hany Lotfy",phone:"+974 55 *** 204",ben:"Ahmed Kamal",acct:"Wallet ••6673",amt:5600,src:"414 QAR",fee:"10 QAR",partner:"Beta",status:"paid",mins:0,who:"Ali",tl:[["Paid out","07:52 · Partner Beta"],["Created","07:30 · System"]]}
+];
+const ST={failed:["Failed","p-failed"],hold:["On hold","p-hold"],proc:["Processing","p-proc"],sent:["Sent to partner","p-sent"],paid:["Paid out","p-paid"],await:["Awaiting partner","p-await"]};
+const SLA=60;
+const S={view:"overview",tab:"stuck",q:"",sel:new Set(),open:null,dlg:null,outage:false,user:"Nour"};
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const egp=n=>n.toLocaleString("en-US")+" EGP";
+const dur=m=>m>=60?`${Math.floor(m/60)}h ${String(m%60).padStart(2,"0")}m`:`${m}m`;
+const status=t=>S.outage&&t.partner==="Alpha"&&t.status!=="paid"?"await":t.status;
+const late=t=>status(t)!=="paid"&&status(t)!=="await"&&t.mins>SLA;
+const canRetry=t=>t.status==="failed"&&t.code&&CODES[t.code].retry&&(t.retries||0)<3;
+function retryBlock(t){
+  if(t.status==="hold")return t.name?"On hold for name check":"On hold: "+(t.hold||"needs review");
+  if(t.status!=="failed")return "Not failed";
+  if(S.outage&&t.partner==="Alpha")return "Partner Alpha is down · retries paused";
+  if((t.retries||0)>=3||t.code==="LIM-3")return "Retry limit reached (3/3) · escalate instead";
+  if(t.code&&!CODES[t.code].retry)return `Error can't be fixed by retrying (${t.code})`;
+  return null;
+}
+const now=()=>{const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function toast(m){const d=document.createElement("div");d.className="toast";d.setAttribute("role","status");d.textContent=m;$("#app").appendChild(d);setTimeout(()=>d.remove(),2600)}
+const pill=t=>{const [l,c]=ST[status(t)];return `<span class="pill ${c}">${l}</span>`};
+const timeCell=t=>status(t)==="paid"?`<span class="time">—</span>`:late(t)?`<span class="time late">⏱ ${dur(t.mins)}</span>`:`<span class="time">${dur(t.mins)}</span>`;
+const escs=()=>T.filter(t=>t.escalated||t.code==="LIM-3"||(t.name&&!t.resolved));
+
+/* ---------- views ---------- */
+function counts(){
+  const live=T.filter(t=>status(t)!=="paid");
+  return{all:T.length,stuck:T.filter(late).length,failed:T.filter(t=>status(t)==="failed").length,hold:T.filter(t=>status(t)==="hold").length,mine:T.filter(t=>t.who===S.user&&status(t)!=="paid").length,await:T.filter(t=>status(t)==="await").length,inflight:live.length,holdAmt:T.filter(t=>status(t)==="hold"||status(t)==="await").reduce((a,t)=>a+t.amt,0),need:T.filter(t=>status(t)==="failed"&&!canRetry(t)).length};
+}
+function overview(){
+  const c=counts(),hour=new Date().getHours();
+  const hi=hour<12?"Good morning":hour<18?"Good afternoon":"Good evening";
+  const pStatus=p=>S.outage&&p==="Alpha"?["Down","p-failed",`${T.filter(t=>t.partner==="Alpha"&&t.status!=="paid").length} waiting`]:PARTNERS[p]==="Degraded"?["Degraded","p-hold",`${T.filter(t=>t.partner===p&&t.status!=="paid").length} slow`]:["Operational","p-paid","0 affected"];
+  const fmt=n=>n>=1e6?(n/1e6).toFixed(1)+"M":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n);
+  return `<div class="head"><div><h2>${hi}, ${S.user}</h2><p>${new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"})} · ${c.inflight} transfers in flight</p></div><span class="upd">Updated just now</span></div>
+  <div class="kpis">
+    <button class="kpi" data-go="all"><div class="l">In flight</div><div class="v">${c.inflight}</div><div class="s">across 3 partners</div></button>
+    <button class="kpi${c.stuck?" warn":""}" data-go="stuck"><div class="l">Stuck &gt; SLA</div><div class="v">${c.stuck}</div><div class="s">${c.stuck?"over "+SLA+" min in status":"all within SLA"}</div></button>
+    <button class="kpi" data-go="failed"><div class="l">Failed today</div><div class="v">${c.failed}</div><div class="s">${c.need} need action</div></button>
+    <button class="kpi" data-go="hold"><div class="l">Amount on hold</div><div class="v">EGP ${fmt(c.holdAmt)}</div><div class="s">${c.hold+c.await} transfers</div></button>
+  </div>
+  <div class="two">
+    <div><h3 class="sec">Partner health</h3><div class="box ph">${Object.keys(PARTNERS).map(p=>{const s=pStatus(p);return `<div class="li"><b>Partner ${p}</b><span class="pill ${s[1]}">${s[0]}</span><span class="r">${s[2]}</span></div>`}).join("")}</div></div>
+    <div><h3 class="sec">Escalations waiting for you</h3><div class="box es">${escs().length?escs().map(t=>`<div class="li" data-open="${t.id}" tabindex="0" role="button"><b>${t.id}</b><span class="d">${t.name?"Name mismatch":t.code==="LIM-3"?"Retry limit reached":CODES[t.code]?"Can't be retried ("+t.code+")":"Needs review"} · from ${t.escBy||t.who}</span><span class="t">${dur(t.mins)}</span></div>`).join(""):`<div class="li"><span class="d">Nothing waiting. Nice.</span></div>`}</div></div>
+  </div>
+  <h3 class="sec">Team right now</h3>
+  <div class="box"><div class="team">${["Nour","Ali","Mai"].map(n=>{const a=T.filter(t=>t.who===n&&t.status!=="paid");const e=a.filter(t=>t.escalated).length;return `<div><i></i><div><b>${n}</b><small>${a.length} assigned${e?" · "+e+" escalated":""}</small></div></div>`}).join("")}<div class="w"><i></i><div><b>Unassigned</b><small>${T.filter(t=>!t.who&&t.status!=="paid").length||0} stuck</small></div></div></div></div>`;
+}
+function rows(){
+  const q=S.q.trim().toLowerCase();
+  let r=T.filter(t=>({all:1,stuck:late(t),failed:status(t)==="failed",hold:status(t)==="hold",await:status(t)==="await",mine:t.who===S.user&&status(t)!=="paid"})[S.tab]);
+  if(q)r=r.filter(t=>[t.id,t.ben,t.sender,t.phone].join(" ").toLowerCase().includes(q));
+  return r.sort((a,b)=>(status(b)==="paid"?-1:b.mins)-(status(a)==="paid"?-1:a.mins));
+}
+function tx(){
+  const c=counts(),r=rows();
+  const tabs=[["all",`All ${c.all}`],["stuck",`Stuck > SLA ${c.stuck}`],["failed",`Failed today ${c.failed}`],["hold",`On hold ${c.hold}`],...(S.outage?[["await",`Awaiting partner ${c.await}`]]:[]),["mine","Mine"]];
+  const allSel=r.length&&r.every(t=>S.sel.has(t.id));
+  const body=r.length?`<div class="tw"><table><thead><tr><th class="cb"><input type="checkbox" id="selall" aria-label="Select all" ${allSel?"checked":""}></th><th>ID</th><th>Beneficiary</th><th>Amount</th><th>Partner</th><th>Status</th><th>Time</th><th>Assignee</th></tr></thead><tbody>${r.map(t=>`<tr data-open="${t.id}" class="${S.open===t.id?"on":""}"><td class="cb"><input type="checkbox" data-sel="${t.id}" aria-label="Select ${t.id}" ${S.sel.has(t.id)?"checked":""}></td><td class="id">${t.id}</td><td>${esc(t.ben)}</td><td>${egp(t.amt)}</td><td>${t.partner}</td><td>${pill(t)}</td><td>${timeCell(t)}</td><td>${t.who||"—"}</td></tr>`).join("")}</tbody></table></div>${S.outage&&r.some(t=>status(t)==="await")?`<p class="note">Awaiting partner ≠ Failed: these transfers didn't fail, they're waiting for the partner to come back.</p>`:""}`
+  :`<div class="empty"><div class="ck">✓</div><h4>${S.q?"No transfers match “"+esc(S.q)+"”":S.tab==="stuck"?"No stuck transfers right now":"Nothing here right now"}</h4><p>${S.q?"Check the ID or phone number, or search all transfers.":S.tab==="stuck"?"Everything in this view is within its SLA.":"This view is empty."}</p><button class="btn" type="button" data-tab="all" data-clear="1">View all transfers</button></div>`;
+  const n=S.sel.size;
+  return `<div class="head"><div><h2>Transactions</h2></div><span class="upd">Updated just now</span></div>
+  <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${esc(l)}</button>`).join("")}</div>
+  <div class="tools"><input class="search" id="q" type="search" placeholder="Search ID, phone, name" value="${esc(S.q)}" aria-label="Search transfers"></div>
+  ${body}
+  ${n?`<div class="bulk" role="region" aria-label="Bulk actions"><span>${n} selected</span><button class="btn ghost" type="button" data-act="clearsel">Clear</button><button class="btn" type="button" data-act="bulk">Retry ${n}…</button></div>`:""}`;
+}
+function escView(){
+  const e=escs();
+  return `<div class="head"><div><h2>Escalations</h2><p>Transfers a person has to decide on.</p></div></div>${e.length?`<div class="box es">${e.map(t=>`<div class="li" data-open="${t.id}" tabindex="0" role="button"><b>${t.id}</b><span class="d">${esc(t.ben)} · ${egp(t.amt)} · ${t.name?"Name mismatch":t.code==="LIM-3"?"Retry limit reached":"Can't be retried ("+t.code+")"}</span><span class="t">${dur(t.mins)}</span></div>`).join("")}</div>`:`<div class="empty"><div class="ck">✓</div><h4>No escalations</h4><p>Nothing needs a lead's decision right now.</p></div>`}`;
+}
+
+/* ---------- drawer ---------- */
+function drawer(t){
+  const st=status(t),blk=retryBlock(t),isLead=S.user==="Karim";
+  let box="";
+  if(st==="await")box=`<div class="why grey"><div class="k">Waiting, not failed</div><div class="h">Partner Alpha is down. This transfer is queued and will go out when it's back.</div><div class="n">Nothing to do unless you reroute it.</div></div>`;
+  else if(t.status==="failed"&&t.code)box=`<div class="why"><div class="k">Why it failed</div><div class="h">${esc(CODES[t.code].label)}</div><div class="n">Next step: ${esc(CODES[t.code].next)}</div><div class="c">Partner code ${t.code} · attempts ${t.retries||0}/3</div></div>`;
+  else if(t.status==="hold"&&t.hold)box=`<div class="why amb"><div class="k">On hold</div><div class="h">${esc(t.hold)}</div><div class="n">Compliance will clear or reject it. No action from ops.</div></div>`;
+  else if(st==="paid")box=`<div class="why ok"><div class="k">Done</div><div class="h">Paid out to the beneficiary.</div></div>`;
+  else if(st==="proc"||st==="sent")box=`<div class="why grey"><div class="k">In progress</div><div class="h">${st==="sent"?"With the partner.":"Being processed."} Within SLA.</div></div>`;
+
+  let main="";
+  if(t.name&&!t.resolved){
+    const a=t.name.typed.split(" "),b=t.name.bank.split(" ");
+    const hl=(x,y)=>x.map((w,i)=>w!==y[i]?`<mark>${esc(w)}</mark>`:esc(w)).join(" ");
+    const diff=a.filter((w,i)=>w!==b[i]).length;
+    main=`<div class="why amb"><div class="k">Name check</div><div class="h">Name doesn't match the bank account</div><div class="n">Check if it's the same person before sending.</div></div>
+    <div><h4 class="s">Compare names</h4><div class="cmp"><div><small>Sender typed</small><span>${hl(a,b)}</span></div><div><small>Bank account holder</small><span>${hl(b,a)}</span></div></div><p class="diff">Differs in ${diff} word · spelling variant likely</p></div>
+    <div><h4 class="s">Helpful context</h4><ul class="ctx"><li>Paid to this account 3 times before, as “${esc(t.name.bank)}”</li><li>Same sender for all 3 payments</li><li>No compliance flags on sender or beneficiary</li></ul></div>
+    <div><h4 class="s">What do you want to do?</h4><div class="acts" style="grid-template-columns:1fr 1fr"><button class="btn" type="button" data-act="correct">Request correction</button><button class="btn" type="button" data-act="escalate" ${t.escalated?"disabled":""}>${t.escalated?"With lead":"Escalate to lead"}</button></div><p class="hint" style="margin-top:6px;text-align:start">Only a lead can approve a name override.</p></div>
+    <div class="lead${isLead?"":" locked"}"><span class="lbl">Lead view (Karim)</span>${isLead?"":`<span style="font-size:13px;color:var(--mute)">Switch to Karim at the bottom of the sidebar to decide.</span>`}
+      <label for="reason" style="font-size:13px">Reason for override (required)</label><textarea id="reason" ${isLead?"":"disabled"} placeholder="e.g. Same person: spelling variant, 3 previous payments to this account"></textarea>
+      <div class="row"><button class="btn dark" type="button" data-act="approve" ${isLead?"":"disabled"}>Approve</button><button class="btn" type="button" data-act="reject" ${isLead?"":"disabled"}>Reject</button><button class="btn danger" type="button" data-act="refund" ${isLead?"":"disabled"}>Cancel and refund</button></div></div>`;
+  }else{
+    const r=t.status==="failed";
+    main=`${r?`<div class="acts"><button class="btn dark" type="button" data-act="escalate" ${t.escalated?"disabled":""}>${t.escalated?"Escalated":"Escalate"}</button><button class="btn" type="button" data-act="retry" ${blk?"disabled":""}>Retry ${t.retries||0}/3</button><button class="btn" type="button" data-act="note">Add note</button></div>${blk?`<p class="hint">Retry is off: ${esc(blk.charAt(0).toLowerCase()+blk.slice(1))}.</p>`:""}`:`<div class="acts" style="grid-template-columns:1fr"><button class="btn" type="button" data-act="note">Add note</button></div>`}`;
+  }
+  return `<div class="scrim" data-act="close"></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dt">
+    <div class="dh"><div class="row"><h3 id="dt">${t.id}</h3>${pill(t)}<button class="x" type="button" data-act="close" aria-label="Close">✕</button></div><p>${egp(t.amt)} · Partner ${t.partner} · Assigned to ${t.who||"nobody"}</p></div>
+    <div class="db">${box}${main}
+      <div id="noteBox" hidden><label for="note" style="font-size:13px;font-weight:700;display:block;margin-bottom:6px">Note</label><textarea id="note" placeholder="What did you check or decide?"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn dark" type="button" data-act="savenote">Save note</button><button class="btn" type="button" data-act="cancelnote">Cancel</button></div></div>
+      <div><h4 class="s">Details</h4><dl class="dl"><dt>Sender</dt><dd>${esc(t.sender)} · ${esc(t.phone)}</dd><dt>Beneficiary</dt><dd>${esc(t.ben)} · ${esc(t.acct)}</dd><dt>Amount</dt><dd>${egp(t.amt)} (from ${t.src})</dd><dt>Fees</dt><dd>${t.fee}</dd><dt>Created</dt><dd>Today ${t.created}</dd></dl></div>
+      <hr><div><h4 class="s">Timeline</h4><ol class="tl">${t.tl.map(e=>`<li class="${e[2]?"hot":""}">${e[2]?"<b>":""}${esc(e[0])}${e[2]?"</b>":""}<small>${esc(e[1])}</small></li>`).join("")}</ol></div>
+    </div>
+    ${t.id==="TX-48213"?`<div class="presence">Ali is also viewing this transfer</div>`:""}
+  </aside>`;
+}
+
+/* ---------- bulk dialog ---------- */
+function bulk(){
+  const sel=T.filter(t=>S.sel.has(t.id));
+  const ok=sel.filter(t=>!retryBlock(t)),no=sel.filter(t=>retryBlock(t));
+  const sum=ok.reduce((a,t)=>a+t.amt,0);
+  const beta=ok.filter(t=>t.partner==="Beta");
+  return `<div class="dlg-scrim"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bt">
+    <h3 id="bt">Retry ${sel.length} transfer${sel.length>1?"s":""}?</h3>
+    <p>We checked each one. ${ok.length} can be retried safely, ${no.length} will be skipped.</p>
+    ${ok.length?`<div class="grp ok"><div class="gh"><b>${ok.length} will be retried</b><small>Temporary partner errors · ${egp(sum)} total</small></div><ul>${ok.map(t=>`<li><b>${t.id}</b><span>${t.code} · ${egp(t.amt)} · attempt ${(t.retries||0)+1}/3</span></li>`).join("")}</ul></div>`:""}
+    ${no.length?`<div class="grp no"><div class="gh"><b>${no.length} will be skipped</b></div><ul>${no.map(t=>`<li><b>${t.id}</b><span>${esc(retryBlock(t))}</span></li>`).join("")}</ul></div>`:""}
+    ${beta.length&&PARTNERS.Beta==="Degraded"?`<div class="warnbox"><b>Partner Beta is degraded</b>${beta.length} of the ${ok.length} goes to Partner Beta and may be slow.</div>`:""}
+    <div class="foot"><button class="btn" type="button" data-act="dlgclose">Cancel</button><button class="btn dark" type="button" data-act="dobulk" ${ok.length?"":"disabled"}>${ok.length?`Retry ${ok.length}`:"Nothing to retry"}</button></div>
+  </div></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  document.querySelectorAll(".nav button").forEach(b=>{if(b.dataset.view===S.view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  $("#esccount").textContent=escs().length||"";
+  const ban=$("#banner");
+  if(S.outage){const n=T.filter(t=>t.partner==="Alpha"&&t.status!=="paid").length;ban.hidden=false;ban.innerHTML=`<span><b>Partner Alpha is down since ${S.outageAt}</b> · ${n} transfers are waiting. Retries are paused.</span><span class="sp"></span><button class="btn" type="button" data-act="affected">View affected</button><button class="btn" type="button" data-act="restore">Mark as recovered</button>`}else ban.hidden=true;
+  const focusQ=document.activeElement&&document.activeElement.id==="q";const pos=focusQ?document.activeElement.selectionStart:0;
+  $("#view").innerHTML=S.view==="overview"?overview():S.view==="tx"?tx():escView();
+  if(focusQ){const q=$("#q");if(q){q.focus();q.setSelectionRange(pos,pos)}}
+  const t=T.find(x=>x.id===S.open);
+  $("#layer").innerHTML=(t?drawer(t):"")+(S.dlg==="bulk"?bulk():"");
+  $("#app").classList.toggle("drawer-open",!!t);
+}
+
+/* ---------- actions ---------- */
+function act(a,el){
+  const t=T.find(x=>x.id===S.open);
+  switch(a){
+    case "close":S.open=null;break;
+    case "clearsel":S.sel.clear();break;
+    case "bulk":S.dlg="bulk";break;
+    case "dlgclose":S.dlg=null;break;
+    case "dobulk":{const ok=T.filter(x=>S.sel.has(x.id)&&!retryBlock(x));ok.forEach(retry);S.sel.clear();S.dlg=null;toast(`${ok.length} retr${ok.length>1?"ies":"y"} sent to partners.`);break}
+    case "retry":if(t&&!retryBlock(t)){retry(t);toast(`${t.id}: retry ${t.retries}/3 sent to Partner ${t.partner}.`)}break;
+    case "escalate":if(t){t.escalated=true;t.escBy=S.user;t.tl.unshift([`Escalated to lead`,`${now()} · ${S.user}`]);toast(`${t.id} escalated to Karim.`)}break;
+    case "note":{const b=$("#noteBox");if(b){b.hidden=false;$("#note").focus()}return}
+    case "cancelnote":$("#noteBox").hidden=true;return;
+    case "savenote":{const v=$("#note").value.trim();if(!v){$("#note").focus();return}t.tl.unshift([`Note: ${v}`,`${now()} · ${S.user}`]);toast("Note added.");break}
+    case "correct":t.tl.unshift(["Correction requested from sender",`${now()} · ${S.user}`]);toast("Sender asked to correct the name.");break;
+    case "approve":case "reject":case "refund":{
+      const r=$("#reason"),v=r.value.trim();
+      if(!v){r.focus();r.style.outline="2px solid var(--red)";toast("Write a reason first. It goes on the record.");return}
+      t.resolved=true;t.escalated=false;
+      if(a==="approve"){t.status="sent";t.mins=0;t.tl.unshift(["Sent to Partner "+t.partner,`${now()} · System`],[`Name override approved: ${v}`,`${now()} · Karim`,1]);toast(`${t.id} approved and sent.`)}
+      else if(a==="reject"){t.tl.unshift([`Override rejected: ${v}`,`${now()} · Karim`,1]);t.hold="Name rejected · waiting for sender to correct";toast(`${t.id} stays on hold.`)}
+      else{t.status="paid";t.refunded=true;t.tl.unshift([`Cancelled and refunded to sender: ${v}`,`${now()} · Karim`,1]);toast(`${t.id} refunded to sender.`)}
+      break}
+    case "affected":S.view="tx";S.tab="await";S.open=null;break;
+    case "restore":S.outage=false;if(S.tab==="await")S.tab="all";T.filter(x=>x.partner==="Alpha"&&x.status!=="paid").forEach(x=>x.tl.unshift(["Partner Alpha recovered · queue resumed",`${now()} · System`]));toast("Partner Alpha is back. Retries resumed.");break;
+  }
+  render();
+}
+function retry(t){t.retries=(t.retries||0)+1;t.status="sent";t.mins=0;t.tl.unshift([`Retry ${t.retries} sent to Partner ${t.partner}`,`${now()} · ${S.user}`]);}
+
+/* ---------- events ---------- */
+const app=$("#app");
+app.addEventListener("click",e=>{
+  const sel=e.target.closest("[data-sel]");if(sel){e.stopPropagation();sel.checked?S.sel.add(sel.dataset.sel):S.sel.delete(sel.dataset.sel);render();return}
+  if(e.target.id==="selall"){const r=rows();e.target.checked?r.forEach(t=>S.sel.add(t.id)):r.forEach(t=>S.sel.delete(t.id));render();return}
+  const v=e.target.closest("[data-view]");if(v){S.view=v.dataset.view;S.open=null;render();return}
+  const go=e.target.closest("[data-go]");if(go){S.view="tx";S.tab=go.dataset.go;S.q="";render();return}
+  const tb=e.target.closest("[data-tab]");if(tb){S.tab=tb.dataset.tab;if(tb.dataset.clear)S.q="";render();return}
+  const a=e.target.closest("[data-act]");if(a){act(a.dataset.act,a);return}
+  const o=e.target.closest("[data-open]");if(o){S.open=o.dataset.open;render();const x=document.querySelector(".drawer .x");if(x)x.focus();return}
+});
+app.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){if(S.dlg){S.dlg=null;render()}else if(S.open){S.open=null;render()}}
+  if(e.key==="Enter"&&e.target.matches("[data-open][role=button]")){S.open=e.target.dataset.open;render()}
+});
+app.addEventListener("input",e=>{if(e.target.id==="q"){S.q=e.target.value;render()}});
+$("#who").addEventListener("change",e=>{S.user=e.target.value;render()});
+function outage(){S.outage=true;S.outageAt=now();S.view="tx";S.tab="await";S.open=null;toast("Simulated: Partner Alpha went down. Retries to Alpha are paused.")}
+document.querySelectorAll("[data-try]").forEach(b=>b.addEventListener("click",()=>{
+  const k=b.dataset.try;S.dlg=null;
+  if(k==="drawer"){S.view="tx";S.tab="stuck";S.open="TX-48213"}
+  if(k==="name"){S.view="tx";S.tab="hold";S.open="TX-48207"}
+  if(k==="bulk"){S.view="tx";S.tab="stuck";S.open=null;S.sel=new Set(T.filter(late).map(t=>t.id));S.dlg="bulk"}
+  if(k==="outage"){if(S.outage){act("restore");return}outage()}
+  render();app.scrollIntoView({behavior:"smooth",block:"start"});
+}));
+render();
+})();
+</script>
+</body>
+</html>
